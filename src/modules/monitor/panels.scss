@@ -1,0 +1,26 @@
+.monitor-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.monitor-panel__note {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.7;
+  color: var(--el-text-color-secondary);
+}
+
+.monitor-panel__section {
+  margin: 4px 0 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--el-text-color-regular);
+}
+
+.monitor-panel__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+}

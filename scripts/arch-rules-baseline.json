@@ -1,0 +1,30 @@
+{
+  "measuredAt": "2026-11-24",
+  "scannedFiles": 395,
+  "legacyColumnRefs": 17,
+  "byScope": {
+    "api": 1,
+    "modules": 16
+  },
+  "byToken": {
+    "Event_ID": 1,
+    "Create_Time": 5,
+    "Is_Submit": 8,
+    "LeakTime": 2,
+    "Task_Status": 1
+  },
+  "byFile": {
+    "api/dispatchEvent.ts": 1,
+    "modules/dispatch/events/AttachmentPanel.vue": 1,
+    "modules/equip/actions.ts": 1,
+    "modules/equip/approve/index.vue": 2,
+    "modules/equip/config.ts": 1,
+    "modules/flow/config.ts": 1,
+    "modules/flow/state/config.ts": 1,
+    "modules/leak/LeakCreateDialog.vue": 1,
+    "modules/leak/status.ts": 1,
+    "modules/report/PlanReportPage.vue": 5,
+    "modules/routing/plan/status.ts": 1,
+    "modules/routing/plan/usePlanRowEdit.ts": 1
+  }
+}

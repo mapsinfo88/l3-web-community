@@ -1,0 +1,72 @@
+:root {
+  --l3-color-text: var(--el-text-color-primary);
+  --l3-color-text-secondary: var(--el-text-color-secondary);
+  --l3-color-text-placeholder: var(--el-text-color-placeholder);
+  --l3-color-border: var(--el-border-color-light);
+  --l3-color-bg: var(--el-bg-color);
+  --l3-color-bg-subtle: var(--el-fill-color-lighter);
+  --l3-color-bg-hover: var(--el-fill-color-light);
+  --l3-color-primary: var(--el-color-primary);
+  --l3-color-success: var(--el-color-success);
+  --l3-color-warning: var(--el-color-warning);
+  --l3-color-danger: var(--el-color-danger);
+
+  --l3-space-1: 4px;
+  --l3-space-2: 8px;
+  --l3-space-3: 12px;
+  --l3-space-4: 16px;
+  --l3-space-6: 24px;
+  --l3-space-8: 32px;
+  --l3-page-padding: var(--l3-space-3);
+
+  --l3-radius-sm: 4px;
+  --l3-radius-md: 6px;
+  --l3-radius-pill: 999px;
+
+  --l3-font-title: 18px;
+  --l3-font-body: 13px;
+  --l3-font-caption: 12px;
+  --l3-weight-title: 600;
+  --l3-weight-body: 400;
+  --l3-line-height: 1.6;
+
+  --l3-control-height: 32px;
+  --l3-control-height-small: 24px;
+  --l3-control-height-large: 40px;
+  --l3-font-card-title: 14px;
+  --l3-size-icon: 16px;
+  --l3-border-accent: 3px;
+  --l3-opacity-disabled: 0.5;
+  --l3-table-header-height: 36px;
+
+  --l3-canvas-grid: rgb(0 0 0 / 3%);
+  --l3-canvas-mask: rgb(255 255 255 / 82%);
+
+  --l3-map-bg: #0b1020;
+  --l3-map-text: #dbe6f7;
+  --l3-map-marker: #fff;
+
+  --l3-print-ink: #1f2d3d;
+  --l3-print-muted: #525659;
+  --l3-print-line: #ddd;
+  --l3-print-paper: #fff;
+  --l3-print-border-strong: #333;
+  --l3-print-header-bg: #f5f5f5;
+  --l3-print-sheet-shadow: 0 2px 12px rgb(0 0 0 / 40%);
+
+  --l3-kpi-rate-high: #3b6d11;
+  --l3-kpi-rate-high-bg: #eaf3de;
+  --l3-kpi-rate-mid: #854f0b;
+  --l3-kpi-rate-mid-bg: #faeeda;
+  --l3-kpi-rate-low: #a32d2d;
+  --l3-kpi-rate-low-bg: #fcebeb;
+
+  --l3-menu-radius: 6px;
+  --l3-menu-row-h: 44px;
+  --l3-menu-font-sub: 12px;
+  --l3-menu-row-h-sub: calc(var(--l3-menu-font-sub) * 3);
+  --l3-menu-hover-bg: rgb(255 255 255 / 6%);
+  --l3-menu-active-bg: rgb(22 119 179 / 28%);
+  --l3-menu-divider: rgb(255 255 255 / 8%);
+  --l3-menu-scrollbar: rgb(255 255 255 / 20%);
+}

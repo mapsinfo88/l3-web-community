@@ -1,0 +1,374 @@
+{
+  "version": "0.0.0-m0",
+  "purpose": "FE-API-04 golden fixture：老 /vdms 真实 wire 形态的脱敏样本，供 adapter 单测复跑。",
+  "provenance": {
+    "source": "源码核实（legacy-source，提交 6bfc624），字段值已脱敏或改成占位。",
+    "capture": "本机 Tomcat 8081 当前不可用，未做实机抓取；实抓与差异核对标 [挂起-联调]。",
+    "rule": "origin=source-verified 表示该形态在源码里确有其事；source-inferred 表示按源码推断的取值；proposed 表示为覆盖状态而提出的约定，后端未确认前不得当成既有能力。"
+  },
+  "cases": [
+    {
+      "id": "code-envelope-object",
+      "title": "code 包络 + 对象数据（application/json）",
+      "origin": "source-verified",
+      "evidence": "src/main/java/com/community/util/CommonUtil.java:37-43",
+      "opId": "monnitor.selectWaterCellByCode",
+      "response": {
+        "url": "/vdms/monnitor/selectWaterCellByCode.do?code=SC001",
+        "status": 200,
+        "contentType": "application/json;charset=UTF-8",
+        "body": "{\"code\":0,\"msg\":\"\",\"data\":{\"code\":\"SC001\",\"parentcode\":\"RT01\",\"deviceName\":\"占位水源井A\",\"deviceType\":\"水源井\",\"lon1\":\"117.2013\",\"lat2\":\"39.0842\",\"valueDate\":1730083200000,\"pumpRunStatus\":1,\"failureStatus\":false,\"electricPower\":128.5,\"outInstantFlow\":356.2,\"totalFlow\":812345.6,\"waterLevel\":null,\"outPress\":0.42,\"addPumpRunStatus1\":1,\"addfailureStatus1\":false,\"electricPower1\":62.1,\"addPumpRunStatus2\":0,\"addfailureStatus2\":false,\"electricPower2\":0}}"
+      },
+      "expect": {
+        "shape": "code_envelope",
+        "outcome": "ok",
+        "noData": false
+      },
+      "note": "valueDate 是 java.sql.Timestamp 经 Jackson 1.9 序列化的毫秒数；waterLevel 可为 null。"
+    },
+    {
+      "id": "code-envelope-null-data",
+      "title": "code=0 但 data 为 null（查无此井）",
+      "origin": "source-verified",
+      "evidence": "src/main/java/com/community/controller/WaterCellMonitorController.java:123",
+      "opId": "monnitor.selectWaterCellByCode",
+      "response": {
+        "url": "/vdms/monnitor/selectWaterCellByCode.do?code=ZZ999",
+        "status": 200,
+        "contentType": "application/json;charset=UTF-8",
+        "body": "{\"code\":0,\"msg\":\"\",\"data\":null}"
+      },
+      "expect": {
+        "shape": "code_envelope",
+        "outcome": "ok",
+        "noData": true
+      },
+      "note": "这是空态而不是错误：页面要显示\"暂无数据\"，不能弹失败提示。"
+    },
+    {
+      "id": "code-envelope-empty-array",
+      "title": "code=0 且 data 是空数组",
+      "origin": "source-verified",
+      "evidence": "src/main/java/com/community/util/CommonUtil.java:37-43",
+      "opId": "device.selectDevicesByLevel",
+      "response": {
+        "url": "/vdms/device/selectDevicesByLevel.do?levels=9",
+        "status": 200,
+        "contentType": "application/json;charset=UTF-8",
+        "body": "{\"code\":0,\"msg\":\"\",\"data\":[]}"
+      },
+      "expect": {
+        "shape": "code_envelope",
+        "outcome": "ok",
+        "noData": false
+      },
+      "note": "空数组的 noData 是 false（数据确实取到，只是没有条目），页面按列表空态渲染。"
+    },
+    {
+      "id": "code-envelope-business-failed",
+      "title": "业务失败仍是 HTTP 200，靠 code=1 区分",
+      "origin": "source-verified",
+      "evidence": "src/main/java/com/community/util/CommonUtil.java:30-31",
+      "opId": "monnitor.selectMonitorAll",
+      "response": {
+        "url": "/vdms/monnitor/selectMonitorAll.do",
+        "status": 200,
+        "contentType": "application/json;charset=UTF-8",
+        "body": "{\"code\":1,\"msg\":\"查询监测数据失败\",\"data\":null}"
+      },
+      "expect": {
+        "shape": "code_envelope",
+        "outcome": "fail:business",
+        "message": "查询监测数据失败"
+      },
+      "note": "msg 是老系统给用户的原文，直接展示，不改写、不吞掉。"
+    },
+    {
+      "id": "auth-401-envelope",
+      "title": "凭证失效：HTTP 401 + {code:1,msg}",
+      "origin": "proposed",
+      "evidence": "src/main/java/com/community/filter/LoginFilter.java:44-53（公开口径）",
+      "opId": "monnitor.selectMonitorAll",
+      "response": {
+        "url": "/vdms/monnitor/selectMonitorAll.do",
+        "status": 401,
+        "contentType": "application/json;charset=UTF-8",
+        "body": "{\"code\":1,\"msg\":\"未登录或会话已过期\",\"data\":null}"
+      },
+      "expect": {
+        "shape": "code_envelope",
+        "outcome": "fail:auth",
+        "message": "登录状态已失效"
+      },
+      "note": "401 优先于包络解释：即使内容里 code=1 是业务失败的写法，也按凭证失效收敛到重登，不能报成业务失败。"
+    },
+    {
+      "id": "json-text-html-envelope",
+      "title": "内容是 JSON 但 Content-Type 是 text/html（CommonUtil 手写输出）",
+      "origin": "source-verified",
+      "evidence": "src/main/java/com/community/util/CommonUtil.java:48-56",
+      "response": {
+        "url": "/vdms/routing/saveRoutingXys.do",
+        "status": 200,
+        "contentType": "text/html;charset=UTF-8",
+        "body": "{\"code\":0,\"msg\":\"操作成功\",\"data\":null}"
+      },
+      "expect": {
+        "shape": "json_text",
+        "outcome": "ok",
+        "noData": true
+      },
+      "note": "按 Content-Type 一票否决会把成功当解析失败；分类看内容，shape 保留这个事实。"
+    },
+    {
+      "id": "legacy-result-success-as-text-html",
+      "title": "BaseController 的 result 包络，writeJson 不改 Content-Type",
+      "origin": "source-verified",
+      "evidence": "src/main/java/com/community/controller/dispatch/EventController.java:411",
+      "response": {
+        "url": "/vdms/event/reportEvent.do",
+        "status": 200,
+        "contentType": "text/html;charset=ISO-8859-1",
+        "body": "{\"result\":\"success\",\"message\":\"事件上报成功\"}"
+      },
+      "expect": {
+        "shape": "json_text",
+        "outcome": "ok",
+        "message": "事件上报成功"
+      },
+      "note": "returnSuccessJsonString 走 writeJson（BaseController.java:95-104），只写文本不改 Content-Type；编码是否乱码待实机核实 [挂起-联调]。"
+    },
+    {
+      "id": "legacy-result-fail-as-text-html",
+      "title": "result=fail 也是 200 + text/html：不能当成功",
+      "origin": "source-verified",
+      "evidence": "src/main/java/com/community/controller/dispatch/EventController.java:415",
+      "response": {
+        "url": "/vdms/event/reportEvent.do",
+        "status": 200,
+        "contentType": "text/html;charset=ISO-8859-1",
+        "body": "{\"result\":\"fail\",\"message\":\"操作异常\"}"
+      },
+      "expect": {
+        "shape": "json_text",
+        "outcome": "fail:business",
+        "message": "操作异常"
+      },
+      "note": "写接口的失败与超时都必须可解释，否则用户不知道要不要重做。"
+    },
+    {
+      "id": "legacy-result-success-but-message-failed",
+      "title": "result=success 但 message 是\"保存失败\"（老代码的部分成功缺陷）",
+      "origin": "source-verified",
+      "evidence": "src/main/java/com/community/controller/routing/RoutingController.java:931-941",
+      "response": {
+        "url": "/vdms/routing/saveRoutingXys.do",
+        "status": 200,
+        "contentType": "text/html;charset=UTF-8",
+        "body": "{\"result\":\"success\",\"message\":\"保存失败\"}"
+      },
+      "expect": {
+        "shape": "json_text",
+        "outcome": "ok",
+        "message": "保存失败"
+      },
+      "note": "saveCount 与条数不等时 result 仍是 success，只有 message 说明失败（方案 §4.9 登记的旧缺陷）。前端不悄悄改判：按包络判成功、把 message 原样显示出来，缺陷转 BE 任务。"
+    },
+    {
+      "id": "bare-array",
+      "title": "没有包络的裸数组（@ResponseBody 直接返回 List）",
+      "origin": "source-verified",
+      "evidence": "src/main/java/com/community/controller/analysis/BurstController.java:38-40",
+      "response": {
+        "url": "/vdms/test/test2.do?ids=1,2",
+        "status": 200,
+        "contentType": "application/json;charset=UTF-8",
+        "body": "[{\"id\":1,\"name\":\"占位管点A\"}]"
+      },
+      "expect": {
+        "shape": "bare_json",
+        "outcome": "ok",
+        "noData": false
+      },
+      "note": "同一系统里有的接口带 code 包络、有的直接返回实体或列表，adapter 必须逐接口选择解释方式。"
+    },
+    {
+      "id": "empty-body",
+      "title": "HTTP 200 但空响应体",
+      "origin": "source-verified",
+      "evidence": "src/main/java/com/community/controller/routing/RoutingController.java:923-949",
+      "response": {
+        "url": "/vdms/routing/saveRoutingXys.do",
+        "status": 200,
+        "contentType": "text/html;charset=UTF-8",
+        "body": ""
+      },
+      "expect": {
+        "shape": "empty",
+        "outcome": "fail:empty"
+      },
+      "note": "参数为空或就是 \"[]\" 时不写任何响应体、直接 return null（方案 §4.9 记过这条）。空响应不能解释成成功。"
+    },
+    {
+      "id": "malformed-json",
+      "title": "看着像 JSON 但解析失败",
+      "origin": "source-inferred",
+      "evidence": "src/main/java/com/community/controller/BaseController.java:95-104",
+      "response": {
+        "url": "/vdms/event/reportEvent.do",
+        "status": 200,
+        "contentType": "text/html;charset=UTF-8",
+        "body": "{\"result\":\"success\",\"message\":\"截断的"
+      },
+      "expect": {
+        "shape": "parse_failed",
+        "outcome": "fail:parse"
+      },
+      "note": "writeJson 是手写字符串 + 立即 close，容器中断或代理截断时会出现；必须报解析失败而不是回退成空数据。真实截断形态待实机核实 [挂起-联调]。"
+    },
+    {
+      "id": "html-error-page",
+      "title": "HTTP 500 + 异常页 HTML",
+      "origin": "source-inferred",
+      "evidence": "src/main/webapp/WEB-INF/web.xml:1-249 无 error-page 配置",
+      "response": {
+        "url": "/vdms/monnitor/selectMonitorAll.do",
+        "status": 500,
+        "contentType": "text/html;charset=UTF-8",
+        "body": "<html><head><title>Apache Tomcat/7.0.100 - Error report</title></head><body><h1>HTTP Status 500 - java.lang.NullPointerException</h1></body></html>"
+      },
+      "expect": {
+        "shape": "html",
+        "outcome": "fail:datastore"
+      },
+      "note": "war 里 Spring 3.1 未配统一异常 JSON，异常通常是容器错误页。5xx 一律按「数据源未就绪」解释（数据库缺表/缺数据），不再把 HTTP 状态码抛给用户。"
+    },
+    {
+      "id": "login-page-html",
+      "title": "拿到登录页 HTML 而不是数据（老 war 过滤器残留形态）",
+      "origin": "source-inferred",
+      "evidence": "src/main/java/com/community/filter/LoginFilter.java:33-54",
+      "response": {
+        "url": "/vdms/monnitor/selectMonitorAll.do",
+        "status": 200,
+        "contentType": "text/html;charset=UTF-8",
+        "body": "<!DOCTYPE html><html><head><title>登录</title></head><body><form action=\"/vdms/auth/login/doLogin\"></form></body></html>"
+      },
+      "expect": {
+        "shape": "html",
+        "outcome": "fail:parse"
+      },
+      "note": "切割后不该再出现这种形态，但保留这条：非 JSON 响应一律失败，绝不解释成成功。"
+    },
+    {
+      "id": "permission-403",
+      "title": "权限拒绝 403（新服务约定，老系统没有这条分支）",
+      "origin": "proposed",
+      "evidence": "src/main/java/com/community/filter/LoginFilter.java:33-54",
+      "opId": "monnitor.selectMonitorAll",
+      "response": {
+        "url": "/vdms/monnitor/selectMonitorAll.do",
+        "status": 403,
+        "contentType": "application/json;charset=UTF-8",
+        "body": "{\"code\":1,\"msg\":\"当前账号无权访问该数据\",\"data\":null}"
+      },
+      "expect": {
+        "shape": "code_envelope",
+        "outcome": "fail:permission"
+      },
+      "note": "老系统实际是页面级 LoginFilter + 无数据返回，403 属新接口约定，后端确认前不得当成已有能力。"
+    },
+    {
+      "id": "plain-text",
+      "title": "既不是 JSON 也不是 HTML 的纯文本",
+      "origin": "source-inferred",
+      "evidence": "src/main/java/com/community/controller/BaseController.java:95-104",
+      "response": {
+        "url": "/vdms/monnitor/selectWaterCellByCode.do?code=SC001",
+        "status": 200,
+        "contentType": "text/plain;charset=UTF-8",
+        "body": "null"
+      },
+      "expect": {
+        "shape": "text",
+        "outcome": "fail:parse"
+      },
+      "note": "覆盖\"随便给点什么都当成功\"的兜底风险。"
+    },
+    {
+      "id": "transport-401",
+      "title": "HTTP 401 且没有响应体（网关直接拦掉）",
+      "origin": "proposed",
+      "evidence": "src/main/java/com/community/filter/LoginFilter.java:44-53（公开口径）",
+      "response": {
+        "url": "/vdms/monnitor/selectMonitorAll.do",
+        "status": 401,
+        "contentType": "",
+        "body": ""
+      },
+      "expect": {
+        "shape": "empty",
+        "outcome": "fail:auth"
+      },
+      "note": "401 有没有包络都收敛到同一个重登状态；带 msg 的那条见 auth-401-envelope。"
+    },
+    {
+      "id": "legacy-result-envelope-json",
+      "title": "result 包络且 Content-Type 正常（application/json）",
+      "origin": "source-verified",
+      "evidence": "src/main/java/com/community/controller/routing/RoutingController.java:941",
+      "opId": "routing.saveRoutingXys",
+      "response": {
+        "url": "/vdms/routing/saveRoutingXys.mvc",
+        "status": 200,
+        "contentType": "application/json;charset=UTF-8",
+        "body": "{\"result\":\"success\",\"message\":\"保存成功\"}"
+      },
+      "expect": {
+        "shape": "legacy_result",
+        "outcome": "ok",
+        "message": "保存成功",
+        "noData": false
+      },
+      "note": "老 returnSuccessJsonString 把中文结果串当 message 传（保存成功/保存失败都走 success），文案不能当判定依据。"
+    },
+    {
+      "id": "legacy-result-fail-suspended-flow",
+      "title": "流程挂起回 result=fail，而不是空数组",
+      "origin": "proposed",
+      "evidence": "src/main/java/com/community/controller/routing/RoutingController.java:1117 老实现返回裸数组",
+      "opId": "routing.getMobileTasks_xj",
+      "response": {
+        "url": "/vdms/routing/getMobileTasks_xj.mvc",
+        "status": 200,
+        "contentType": "application/json;charset=UTF-8",
+        "body": "{\"result\":\"fail\",\"message\":\"流程引擎未接入（bpm-adapter 待上线），操作未生效\"}"
+      },
+      "expect": {
+        "shape": "legacy_result",
+        "outcome": "fail:business",
+        "message": "流程引擎未接入（bpm-adapter 待上线），操作未生效"
+      },
+      "note": "后端 0.1.0-routing1 特意不给空数组，就是为了防止页面把\"引擎没接\"渲染成\"当前没有任务\"。"
+    },
+    {
+      "id": "bare-array-uppercase-columns",
+      "title": "巡检轨迹裸数组，列名全大写",
+      "origin": "source-verified",
+      "evidence": "src/main/java/com/community/controller/routing/RoutingController.java:1007",
+      "opId": "routing.getRoutingHistXy",
+      "response": {
+        "url": "/vdms/routing/getRoutingHistXy.mvc",
+        "status": 200,
+        "contentType": "application/json;charset=UTF-8",
+        "body": "[{\"ID\":\"xy-1\",\"USER_NAME\":\"‹账号›\",\"TASK_ID\":\"t-1\",\"XPOINT\":\"117.2013\",\"YPOINT\":\"39.0842\",\"CREATE_TIME\":\"2026-10-30 09:30:00\"}]"
+      },
+      "expect": {
+        "shape": "bare_json",
+        "outcome": "ok",
+        "noData": false
+      },
+      "note": "巡检读接口直接 write(json)，没有 code 包络；列名沿用数据库大写，页面取值不能按驼峰写。"
+    }
+  ]
+}

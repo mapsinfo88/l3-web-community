@@ -1,0 +1,595 @@
+{
+  "kind": "l3-basemap-snapshot",
+  "snapshotAt": "2026-11-10T07:01:19.533Z",
+  "source": "sde（MySQL 8，WGS84 GeoJSON 取自各表 GEOM_LL，未做坐标转换）",
+  "projection": "EPSG:4326 / WGS84，与 jsline/jspoint 的 GEOM_LL 同源同系",
+  "cleaning": {
+    "coordinateDecimals": 6,
+    "sanityBox": {
+      "minX": 115.6,
+      "maxX": 116.9,
+      "minY": 39.5,
+      "maxY": 40.3
+    },
+    "note": "越界脏点与连续重复点已剔除，逐层计数见下；退化要素整条丢弃"
+  },
+  "l0": {
+    "file": "gis/boundary/xianjie.json",
+    "tables": [
+      "gis_xianjie"
+    ],
+    "note": "L0 行政区界由 S0 单独导出（同样取 GEOM_LL 原样），本脚本不重复导出"
+  },
+  "notExported": [
+    {
+      "table": "gis_vegp500/gis_pipp500/gis_resp500/gis_doorp500/gis_mapind500/gis_terevp500/gis_trap500",
+      "reason": "符号点层：SYMBOLCODE→符号 的映射随失效的 ArcGIS 服务丢失，不自造样式"
+    },
+    {
+      "table": "gis_anno",
+      "reason": "注记位置层（TEXT_/FONT/TSIZE/ANGLE）：只覆盖试点片 3.4km²，且字号与角度是给旧 ArcGIS 出图用的；全区注记改由 poi 层的 UNITNAME 与 road 层的 RNAME 现场排版（见 basemapStyle 的注记层），不再吃这份"
+    },
+    {
+      "table": "gis_resr500_3d",
+      "reason": "几何退化（首点最大经度 110.734、bbox ±1e16、多边形闭合率 819/2876=28.5%），设计方案 §2.3 已撤回"
+    },
+    {
+      "table": "gis_pipl500/gis_vegl500/gis_terl500/gis_trar500",
+      "reason": "试点片内的零散小表（270/1163/64/1 行），不在本轮试点片清单内"
+    },
+    {
+      "table": "gis_daoyu/gis_shijie",
+      "reason": "实测各只有 1 行的示意/残留要素（gis_shijie 坐标落在 116.96/40.02，不在石景山）"
+    },
+    {
+      "table": "gis_media_info/gis_monitor/gis_ctrasl500/gis_ctrp500",
+      "reason": "非基础地理底图语义（媒体/监测/控制点）"
+    }
+  ],
+  "empty": [
+    "gis_pinl"
+  ],
+  "layers": [
+    {
+      "id": "road",
+      "label": "道路",
+      "group": "L1",
+      "file": "road.json",
+      "defaultOn": true,
+      "minzoom": 0,
+      "bbox": [
+        116.093399,
+        39.865657,
+        116.262294,
+        39.996564
+      ],
+      "geometryTypes": [
+        "LineString",
+        "MultiLineString"
+      ],
+      "features": 8737,
+      "bytesRaw": 3013393,
+      "bytesGzip": 452086,
+      "tables": [
+        {
+          "table": "gis_qita_daolu",
+          "props": [
+            "NAME",
+            "PYNAME",
+            "KIND"
+          ],
+          "features": 3580,
+          "bbox": [
+            116.105443,
+            39.87247,
+            116.252458,
+            39.979299
+          ]
+        },
+        {
+          "table": "gis_shengdao",
+          "props": [
+            "NAME",
+            "PYNAME",
+            "KIND"
+          ],
+          "features": 595,
+          "bbox": [
+            116.109609,
+            39.890892,
+            116.252574,
+            39.939347
+          ]
+        },
+        {
+          "table": "gis_guodao",
+          "props": [
+            "NAME",
+            "PYNAME",
+            "KIND"
+          ],
+          "features": 150,
+          "bbox": [
+            116.111113,
+            39.923446,
+            116.155044,
+            39.960383
+          ]
+        },
+        {
+          "table": "gis_gaosu",
+          "props": [
+            "NAME",
+            "PYNAME",
+            "KIND"
+          ],
+          "features": 40,
+          "bbox": [
+            116.110521,
+            39.930201,
+            116.116678,
+            39.948554
+          ]
+        },
+        {
+          "table": "gis_xiandao",
+          "props": [
+            "NAME",
+            "PYNAME",
+            "KIND"
+          ],
+          "features": 39,
+          "bbox": [
+            116.155982,
+            39.885263,
+            116.203139,
+            39.894013
+          ]
+        },
+        {
+          "table": "gis_chengshi_kuaisu",
+          "props": [
+            "NAME",
+            "PYNAME",
+            "KIND"
+          ],
+          "features": 337,
+          "bbox": [
+            116.110654,
+            39.871699,
+            116.251791,
+            39.946542
+          ]
+        },
+        {
+          "table": "gis_xiangzhen_cundao",
+          "props": [
+            "NAME",
+            "PYNAME",
+            "KIND"
+          ],
+          "features": 2494,
+          "bbox": [
+            116.108911,
+            39.869932,
+            116.249006,
+            39.977669
+          ]
+        },
+        {
+          "table": "gis_xingren_daolu",
+          "props": [
+            "NAME",
+            "PYNAME",
+            "KIND"
+          ],
+          "features": 448,
+          "bbox": [
+            116.118927,
+            39.877666,
+            116.244428,
+            39.942356
+          ]
+        },
+        {
+          "table": "gis_tracl500",
+          "props": [
+            "RNAME",
+            "RGRADE",
+            "RWIDTH"
+          ],
+          "features": 1054,
+          "bbox": [
+            116.093399,
+            39.865657,
+            116.262294,
+            39.996564
+          ]
+        }
+      ],
+      "cleaning": {
+        "featuresRead": 8737,
+        "featuresKept": 8737,
+        "droppedFeatures": 0,
+        "droppedVertices": 346,
+        "verticesOutOfRange": 0,
+        "verticesDuplicate": 346
+      }
+    },
+    {
+      "id": "railway",
+      "label": "铁路",
+      "group": "L1",
+      "file": "railway.json",
+      "defaultOn": true,
+      "minzoom": 0,
+      "bbox": [
+        116.105316,
+        39.830448,
+        116.334981,
+        39.96072
+      ],
+      "geometryTypes": [
+        "LineString"
+      ],
+      "features": 34,
+      "bytesRaw": 24387,
+      "bytesGzip": 5841,
+      "tables": [
+        {
+          "table": "gis_tielu",
+          "props": [
+            "NAME",
+            "PYNAME",
+            "KIND"
+          ],
+          "features": 34,
+          "bbox": [
+            116.105316,
+            39.830448,
+            116.334981,
+            39.96072
+          ]
+        }
+      ],
+      "cleaning": {
+        "featuresRead": 34,
+        "featuresKept": 34,
+        "droppedFeatures": 0,
+        "droppedVertices": 0,
+        "verticesOutOfRange": 0,
+        "verticesDuplicate": 0
+      }
+    },
+    {
+      "id": "water",
+      "label": "水系",
+      "group": "L1",
+      "file": "water.json",
+      "defaultOn": true,
+      "minzoom": 0,
+      "bbox": [
+        116.097281,
+        39.861886,
+        116.287204,
+        39.976225
+      ],
+      "geometryTypes": [
+        "LineString",
+        "Polygon"
+      ],
+      "features": 102,
+      "bytesRaw": 143754,
+      "bytesGzip": 28501,
+      "tables": [
+        {
+          "table": "gis_shuixi",
+          "props": [
+            "NAME",
+            "PYNAME",
+            "KIND"
+          ],
+          "features": 50,
+          "bbox": [
+            116.097281,
+            39.861886,
+            116.287204,
+            39.976225
+          ]
+        },
+        {
+          "table": "gis_hydl500",
+          "props": [],
+          "features": 46,
+          "bbox": [
+            116.179583,
+            39.900401,
+            116.204092,
+            39.911867
+          ]
+        },
+        {
+          "table": "gis_hydr500",
+          "props": [
+            "NAME"
+          ],
+          "features": 6,
+          "bbox": [
+            116.184355,
+            39.903518,
+            116.203721,
+            39.911867
+          ]
+        }
+      ],
+      "cleaning": {
+        "featuresRead": 102,
+        "featuresKept": 102,
+        "droppedFeatures": 0,
+        "droppedVertices": 103,
+        "verticesOutOfRange": 0,
+        "verticesDuplicate": 103
+      }
+    },
+    {
+      "id": "green",
+      "label": "绿地",
+      "group": "L1",
+      "file": "green.json",
+      "defaultOn": true,
+      "minzoom": 0,
+      "bbox": [
+        116.10227,
+        39.859087,
+        116.245623,
+        39.99667
+      ],
+      "geometryTypes": [
+        "Polygon"
+      ],
+      "features": 75,
+      "bytesRaw": 105039,
+      "bytesGzip": 25442,
+      "tables": [
+        {
+          "table": "gis_lvdi",
+          "props": [
+            "NAME",
+            "PYNAME",
+            "KIND"
+          ],
+          "features": 75,
+          "bbox": [
+            116.10227,
+            39.859087,
+            116.245623,
+            39.99667
+          ]
+        }
+      ],
+      "cleaning": {
+        "featuresRead": 75,
+        "featuresKept": 75,
+        "droppedFeatures": 0,
+        "droppedVertices": 0,
+        "verticesOutOfRange": 0,
+        "verticesDuplicate": 0
+      }
+    },
+    {
+      "id": "poi",
+      "label": "单位点",
+      "group": "L1",
+      "file": "poi.json",
+      "defaultOn": true,
+      "minzoom": 15,
+      "bbox": [
+        116.110983,
+        39.877463,
+        116.246468,
+        39.976715
+      ],
+      "geometryTypes": [
+        "Point"
+      ],
+      "features": 4285,
+      "bytesRaw": 782290,
+      "bytesGzip": 101573,
+      "tables": [
+        {
+          "table": "gis_unitp500",
+          "props": [
+            "UNITNAME",
+            "ADDR"
+          ],
+          "features": 4285,
+          "bbox": [
+            116.110983,
+            39.877463,
+            116.246468,
+            39.976715
+          ]
+        }
+      ],
+      "cleaning": {
+        "featuresRead": 4285,
+        "featuresKept": 4285,
+        "droppedFeatures": 0,
+        "droppedVertices": 0,
+        "verticesOutOfRange": 0,
+        "verticesDuplicate": 0
+      }
+    },
+    {
+      "id": "pilot-resl",
+      "label": "居民地线",
+      "group": "L2",
+      "file": "pilot-resl.json",
+      "defaultOn": false,
+      "minzoom": 0,
+      "bbox": [
+        116.176058,
+        39.899875,
+        116.205771,
+        39.911869
+      ],
+      "geometryTypes": [
+        "LineString",
+        "MultiLineString"
+      ],
+      "features": 11764,
+      "bytesRaw": 3334710,
+      "bytesGzip": 384173,
+      "tables": [
+        {
+          "table": "gis_resl500",
+          "props": [],
+          "features": 11764,
+          "bbox": [
+            116.176058,
+            39.899875,
+            116.205771,
+            39.911869
+          ]
+        }
+      ],
+      "cleaning": {
+        "featuresRead": 11800,
+        "featuresKept": 11764,
+        "droppedFeatures": 36,
+        "droppedVertices": 8562,
+        "verticesOutOfRange": 0,
+        "verticesDuplicate": 8562
+      }
+    },
+    {
+      "id": "pilot-resr",
+      "label": "居民地面",
+      "group": "L2",
+      "file": "pilot-resr.json",
+      "defaultOn": false,
+      "minzoom": 0,
+      "bbox": [
+        116.176055,
+        39.899875,
+        116.205771,
+        39.911869
+      ],
+      "geometryTypes": [
+        "MultiPolygon",
+        "Polygon"
+      ],
+      "features": 5256,
+      "bytesRaw": 1865253,
+      "bytesGzip": 242907,
+      "tables": [
+        {
+          "table": "gis_resr500",
+          "props": [
+            "STRUCT",
+            "FLOOR"
+          ],
+          "features": 5256,
+          "bbox": [
+            116.176055,
+            39.899875,
+            116.205771,
+            39.911869
+          ]
+        }
+      ],
+      "cleaning": {
+        "featuresRead": 5257,
+        "featuresKept": 5256,
+        "droppedFeatures": 1,
+        "droppedVertices": 1879,
+        "verticesOutOfRange": 0,
+        "verticesDuplicate": 1879
+      }
+    },
+    {
+      "id": "pilot-tral",
+      "label": "道路中心线",
+      "group": "L2",
+      "file": "pilot-tral.json",
+      "defaultOn": false,
+      "minzoom": 0,
+      "bbox": [
+        116.176058,
+        39.899876,
+        116.20577,
+        39.911869
+      ],
+      "geometryTypes": [
+        "LineString",
+        "MultiLineString"
+      ],
+      "features": 1831,
+      "bytesRaw": 1546619,
+      "bytesGzip": 220372,
+      "tables": [
+        {
+          "table": "gis_tral500",
+          "props": [],
+          "features": 1831,
+          "bbox": [
+            116.176058,
+            39.899876,
+            116.20577,
+            39.911869
+          ]
+        }
+      ],
+      "cleaning": {
+        "featuresRead": 1839,
+        "featuresKept": 1831,
+        "droppedFeatures": 8,
+        "droppedVertices": 2181,
+        "verticesOutOfRange": 0,
+        "verticesDuplicate": 2181
+      }
+    },
+    {
+      "id": "pilot-vegr",
+      "label": "绿地面",
+      "group": "L2",
+      "file": "pilot-vegr.json",
+      "defaultOn": false,
+      "minzoom": 0,
+      "bbox": [
+        116.176064,
+        39.899889,
+        116.205762,
+        39.911869
+      ],
+      "geometryTypes": [
+        "MultiPolygon",
+        "Polygon"
+      ],
+      "features": 1409,
+      "bytesRaw": 1680121,
+      "bytesGzip": 243214,
+      "tables": [
+        {
+          "table": "gis_vegr500",
+          "props": [],
+          "features": 1409,
+          "bbox": [
+            116.176064,
+            39.899889,
+            116.205762,
+            39.911869
+          ]
+        }
+      ],
+      "cleaning": {
+        "featuresRead": 1410,
+        "featuresKept": 1409,
+        "droppedFeatures": 1,
+        "droppedVertices": 2589,
+        "verticesOutOfRange": 0,
+        "verticesDuplicate": 2589
+      }
+    }
+  ]
+}

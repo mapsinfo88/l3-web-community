@@ -1,0 +1,18 @@
+# 统一 LF 行尾（0.6.0-merge 双机合并批次）
+#
+# .editorconfig 与 .prettierrc.js 均要求 end_of_line / endOfLine = lf，
+# 但本机仓库 core.autocrlf=true 会在检出时把 LF 反向写成 CRLF。
+# 2026-11-04 从 MAPS-PC 快照并入的 31 个 CRLF 文件曾让 ESLint
+# prettier/prettier 一次性报 6455 个 Delete CR 错误。
+# 用 eol=lf 覆盖本机 autocrlf 设置，保证任意机器 clone 后行尾一致。
+* text=auto eol=lf
+
+# 二进制资源显式声明，避免 text=auto 误判并改写行尾
+*.png   binary
+*.jpg   binary
+*.jpeg  binary
+*.gif   binary
+*.ico   binary
+*.ttf   binary
+*.woff  binary
+*.woff2 binary

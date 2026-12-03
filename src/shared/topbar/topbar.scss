@@ -1,0 +1,51 @@
+:root {
+  --tb-h: 43px;
+  --tb-bg: linear-gradient(
+    180deg,
+    rgba(12, 22, 38, 0.92),
+    rgba(9, 17, 32, 0.88)
+  );
+  --tb-line: #26365c;
+  --tb-font: -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif;
+  --tb-chip-h: 26px;
+  --tb-radius: 7px;
+  --tb-fs-title: 13px;
+  --tb-fs-body: 12px;
+  --tb-fs-meta: 10.5px;
+}
+
+.tb-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: var(--tb-chip-h, 26px);
+  padding: 0 9px;
+  border-radius: var(--tb-radius, 7px);
+  border: 1px solid var(--tb-btn-edge, rgb(120 170 215 / 42%));
+  background: var(--tb-btn-bg, rgb(16 28 48 / 82%));
+  font-size: var(--tb-fs-body, 12px);
+  color: inherit;
+  cursor: pointer;
+  transition:
+    color 0.15s ease,
+    border-color 0.15s ease,
+    background 0.15s ease;
+
+  &:hover {
+    border-color: rgb(57 215 255 / 55%);
+    color: #c9f4ff;
+  }
+
+  &.is-active {
+    background: rgb(57 215 255 / 12%);
+    border-color: rgb(57 215 255 / 60%);
+    color: #d7f6ff;
+  }
+}
+
+.tb-sep {
+  width: 1px;
+  height: 18px;
+  margin: 0 4px;
+  background: var(--tb-line, #26365c);
+}

@@ -1,0 +1,154 @@
+{
+  "tilejson": "3.0.0",
+  "name": "石景山区 DEM（terrain-RGB 金字塔）",
+  "description": "由北京市 DEM 高程数据裁剪并按 Web Mercator 重采样；高程为正高（未做高程异常改正）。",
+  "version": "1.0.0",
+  "scheme": "xyz",
+  "tiles": [
+    "tiles/{z}/{x}/{y}.png"
+  ],
+  "minzoom": 10,
+  "maxzoom": 13,
+  "tileSize": 512,
+  "encoding": "mapbox",
+  "encodingFormula": "h = -10000 + (R*65536 + G*256 + B) * 0.1",
+  "bounds": [
+    116.088904,
+    39.857244,
+    116.269917,
+    40.00904
+  ],
+  "center": [
+    116.1794105,
+    39.933142000000004,
+    13
+  ],
+  "attribution": "北京市 DEM（12.5 m 重采样产品）· 石景山区界 CGCS2000",
+  "generator": "l3-web/scripts/build-dem-tiles.mjs",
+  "generatedAt": "2026-11-08T05:01:21.758Z",
+  "source": {
+    "dem": "public/gis/terrain/shijingshan-dem.png",
+    "demBytes": 862980,
+    "size": [
+      1394,
+      1169
+    ],
+    "pixelMeters": {
+      "x": 11.08,
+      "y": 14.36
+    },
+    "verticalDatum": "1985 国家高程基准（正高）；与 WGS84 大地高相差约为北京地区高程异常，未改正",
+    "pyramid": [
+      [
+        1394,
+        1169
+      ],
+      [
+        697,
+        585
+      ],
+      [
+        349,
+        293
+      ],
+      [
+        175,
+        147
+      ],
+      [
+        88,
+        74
+      ],
+      [
+        44,
+        37
+      ]
+    ]
+  },
+  "tileStats": {
+    "total": 40,
+    "bytes": 6407417,
+    "zooms": [
+      {
+        "zoom": 10,
+        "level": 2,
+        "groundResolutionM": 58.61,
+        "count": 2,
+        "bytes": 134367,
+        "range": {
+          "x": [
+            842,
+            842
+          ],
+          "y": [
+            387,
+            388
+          ]
+        },
+        "coversBounds": true
+      },
+      {
+        "zoom": 11,
+        "level": 1,
+        "groundResolutionM": 29.31,
+        "count": 4,
+        "bytes": 459529,
+        "range": {
+          "x": [
+            1684,
+            1685
+          ],
+          "y": [
+            775,
+            776
+          ]
+        },
+        "coversBounds": true
+      },
+      {
+        "zoom": 12,
+        "level": 0,
+        "groundResolutionM": 14.65,
+        "count": 9,
+        "bytes": 1414004,
+        "range": {
+          "x": [
+            3368,
+            3370
+          ],
+          "y": [
+            1550,
+            1552
+          ]
+        },
+        "coversBounds": true
+      },
+      {
+        "zoom": 13,
+        "level": 0,
+        "groundResolutionM": 7.33,
+        "count": 25,
+        "bytes": 4399517,
+        "range": {
+          "x": [
+            6737,
+            6741
+          ],
+          "y": [
+            3101,
+            3105
+          ]
+        },
+        "coversBounds": true
+      }
+    ]
+  },
+  "selfCheck": {
+    "sampled": 5120,
+    "maxDiffM": 0.05,
+    "overTolerance": 0,
+    "tolerance": 0.11,
+    "coverageOk": true,
+    "ok": true
+  }
+}

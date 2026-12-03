@@ -1,0 +1,226 @@
+{
+  "generatedAt": "2026-11-08T03:51:03.242Z",
+  "generator": "l3-web/scripts/build-district-dem.mjs（纯 Node，无 GDAL）",
+  "district": {
+    "name": "石景山区",
+    "slug": "shijingshan",
+    "areaKm2": 84.392,
+    "bbox": {
+      "west": 116.105614,
+      "south": 39.874076,
+      "east": 116.253128,
+      "north": 39.992347
+    },
+    "boundary": "public/gis/boundary/shijingshan.json",
+    "source": {
+      "kind": "shapefile",
+      "file": "shijingshan.shp",
+      "crs": "CGCS2000 地理坐标（EPSG:4490），按经纬度直接使用（与 WGS84 差异 <0.1 m）"
+    }
+  },
+  "source": {
+    "file": "北京市_DEM_高程.tif",
+    "width": 16352,
+    "height": 12529,
+    "tileSize": [
+      128,
+      128
+    ],
+    "compression": "LZW",
+    "bitsPerSample": 16,
+    "sampleFormat": "signed int16",
+    "noDataValue": 0,
+    "crs": "EPSG:4326（GeoTIFF GeoKey 2048=4326，GTRasterType=PixelIsArea）",
+    "pixelDegrees": 0.00012985127291356143,
+    "pixelMeters": {
+      "x": 11.08,
+      "y": 14.36
+    }
+  },
+  "output": {
+    "size": [
+      1394,
+      1169
+    ],
+    "bounds": {
+      "west": 116.088904,
+      "south": 39.857244,
+      "east": 116.269917,
+      "north": 40.00904
+    },
+    "window": {
+      "col0": 5392,
+      "col1": 6785,
+      "row0": 8093,
+      "row1": 9261
+    },
+    "encoding": {
+      "format": "MapLibre raster-dem terrain-RGB",
+      "formula": "height = -10000 + (R*65536 + G*256 + B) * 0.1",
+      "precisionMeters": 0.1,
+      "noDataEncodedAs": "0,0,0（解码为 -10000；MapLibre 会渲染为深坑，masked 版不要直接当 terrain 源）"
+    },
+    "files": {
+      "bbox": {
+        "path": "public/gis/terrain/shijingshan-dem.png",
+        "bytes": 862980,
+        "note": "bbox 矩形，区内区外都是源数据真实高程，未做任何填充"
+      },
+      "masked": {
+        "path": "public/gis/terrain/shijingshan-dem-masked.png",
+        "bytes": 308878,
+        "note": "区界外置 nodata（1102798 像素），用于导出/严格边界"
+      }
+    }
+  },
+  "stats": {
+    "window": {
+      "count": 1629586,
+      "min": 19,
+      "p1": 41,
+      "p10": 47,
+      "p50": 73,
+      "p90": 282,
+      "p99": 598,
+      "max": 789,
+      "mean": 120.88348513057917,
+      "noDataPixels": 0
+    },
+    "insideDistrict": {
+      "count": 526788,
+      "min": 36,
+      "p1": 51,
+      "p10": 57,
+      "p50": 77,
+      "p90": 306,
+      "p99": 556,
+      "max": 782,
+      "mean": 130.04881280515121
+    },
+    "insideDistrictPixels": 526788,
+    "insideDistrictAreaKm2": 83.84,
+    "areaCheck": {
+      "boundaryAreaKm2": 84.392,
+      "pixelAreaKm2": 83.84,
+      "relDiff": -0.0065
+    },
+    "bands": [
+      {
+        "from": 0,
+        "to": 50,
+        "count": 3235,
+        "ratio": 0.0061409903034997
+      },
+      {
+        "from": 50,
+        "to": 100,
+        "count": 336535,
+        "ratio": 0.6388433297645353
+      },
+      {
+        "from": 100,
+        "to": 150,
+        "count": 59466,
+        "ratio": 0.11288412036720655
+      },
+      {
+        "from": 150,
+        "to": 200,
+        "count": 31844,
+        "ratio": 0.06044936482987464
+      },
+      {
+        "from": 200,
+        "to": 250,
+        "count": 21161,
+        "ratio": 0.04016985960196512
+      },
+      {
+        "from": 250,
+        "to": 300,
+        "count": 19643,
+        "ratio": 0.037288244986598024
+      },
+      {
+        "from": 300,
+        "to": 350,
+        "count": 17313,
+        "ratio": 0.03286521333059979
+      },
+      {
+        "from": 350,
+        "to": 400,
+        "count": 15383,
+        "ratio": 0.029201500413828713
+      },
+      {
+        "from": 400,
+        "to": 450,
+        "count": 9230,
+        "ratio": 0.01752127990766684
+      },
+      {
+        "from": 450,
+        "to": 500,
+        "count": 4580,
+        "ratio": 0.008694199564151043
+      },
+      {
+        "from": 500,
+        "to": 550,
+        "count": 2833,
+        "ratio": 0.005377874970576399
+      },
+      {
+        "from": 550,
+        "to": 600,
+        "count": 1973,
+        "ratio": 0.0037453396812379934
+      },
+      {
+        "from": 600,
+        "to": 650,
+        "count": 1467,
+        "ratio": 0.002784801476115629
+      },
+      {
+        "from": 650,
+        "to": 700,
+        "count": 1108,
+        "ratio": 0.002103312907659248
+      },
+      {
+        "from": 700,
+        "to": 750,
+        "count": 797,
+        "ratio": 0.001512942587910127
+      },
+      {
+        "from": 750,
+        "to": 800,
+        "count": 220,
+        "ratio": 0.00041762530657494097
+      }
+    ]
+  },
+  "warnings": [
+    "源 DEM 是 12.5 m 重采样到 WGS84 经纬度的产品，不是实测 14.4 m 格网；不要据此宣称更高精度。",
+    "高程是正高（大地高未做高程异常改正），与建筑高度字段的基准关系未确认，三维套合前需核对 §17.3.5 的悬案。",
+    "bbox 版在区界外是邻区真实高程；masked 版区外为 nodata，若直接把 masked 当 terrain 源，地图边缘会出现 -10000 m 悬崖。"
+  ],
+  "selfCheck": {
+    "boundaryGeoJson": {
+      "type": "Polygon",
+      "rings": 1,
+      "points": 261,
+      "coordinatesInRange": true,
+      "ok": true
+    },
+    "width": 1394,
+    "height": 1169,
+    "sampled": 33400,
+    "maxDiffM": 0,
+    "overThreshold": 0,
+    "ok": true
+  }
+}

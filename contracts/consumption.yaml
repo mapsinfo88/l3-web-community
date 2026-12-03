@@ -1,0 +1,4513 @@
+version: 0.0.0-m0
+updated: 2026-11-18T00:00:00.000Z
+evidence: |-
+  涉及生产库口径的字段仍标 [挂起-生产]。`legacyCallSite` 只在已定位到具体文件时才写路径，
+  未定位的写 `needs-evidence`，不猜行号。
+entries:
+  - page: 根级 login.jsp
+    newRoute: /login
+    action: 账号密码提交
+    kind: data
+    operationId: authBridge.doLogin
+    method: POST
+    path: /vdms/auth/login/doLogin
+    params:
+      - username
+      - userpwd
+    body: application/x-www-form-urlencoded
+    response: "{code,msg,data:{token,tokenType,expiresIn,user}}"
+    identity: anonymous
+    readWrite: write
+    legacyCallSite: needs-evidence
+    status: contract-ready
+    note: "成功回 JWT：存本地（记住我决定 localStorage 还是 sessionStorage），每个请求由传输层注入 Authorization: Bearer"
+  - page: 全局（退出）
+    newRoute: 顶栏用户菜单
+    action: 退出登录
+    kind: data
+    operationId: authBridge.doLogOut
+    method: POST
+    path: /vdms/auth/login/doLogOut
+    params: []
+    response: "{code,msg,data:null}"
+    identity: session
+    readWrite: write
+    legacyCallSite: needs-evidence
+    status: contract-ready
+  - page: monitor/monIndex.jsp
+    newRoute: /monitor/index
+    action: 取全部水源井最新数据（列表/总览）
+    kind: data
+    operationId: monnitor.selectAll
+    method: GET
+    path: /vdms/monnitor/selectAll.do
+    params: []
+    response: "{code,msg,data:WaterCell[]}"
+    identity: session
+    readWrite: read
+    legacyCallSite: needs-evidence
+    status: contract-ready
+  - page: monitor/monIndex.jsp
+    newRoute: /monitor/index
+    action: 按设备类型批量取最新值（地图聚合与打点）
+    kind: data
+    operationId: monnitor.selectMonitorAll
+    method: GET
+    path: /vdms/monnitor/selectMonitorAll.do
+    params:
+      - paras
+      - paras2
+    response: "{code,msg,data:{水厂:WaterWorks[],水源井:WaterCell[],加压站:CompStation[],监测点:PressPoint[],大用户:BigUser[]}}"
+    identity: session
+    readWrite: read
+    legacyCallSite: needs-evidence
+    status: contract-ready
+    note: |-
+      不是"全部水源井列表"：两个参数必须成对传（类型串 + 每类编号用 / 拼），缺参是 500 不是空数组；
+      data 是按中文类型名分组的对象，只为请求里出现的类型放键
+  - page: monitor/monIndex.jsp
+    newRoute: /monitor/index
+    action: 取设备层级字典（水厂层 levels=1、设备层 levels=2）
+    kind: data
+    operationId: device.selectDevicesByLevel
+    method: GET
+    path: /vdms/device/selectDevicesByLevel.do
+    params:
+      - levels
+    response: "{code,msg,data:Device[]}"
+    identity: session
+    readWrite: read
+    legacyCallSite: needs-evidence
+    status: contract-ready
+    note: 服务端 SimpleCache 10 分钟，字典变化不会即时反映
+  - page: monitor/monIndex.jsp
+    newRoute: /monitor/index
+    action: 取水厂下属设备（泵、加氯罐等）
+    kind: data
+    operationId: device.selectSubDevidesByIds
+    method: GET
+    path: /vdms/device/selectSubDevidesByIds.do
+    params: []
+    response: "{code,msg,data:Device[]}"
+    identity: session
+    readWrite: read
+    legacyCallSite: needs-evidence
+    status: contract-ready
+    note: 接口无参数，返回全量下属设备；树里按 levels/isleaf 决定展开层级
+  - page: monitor/monIndex.jsp
+    newRoute: /monitor/index
+    action: 取大用户区域（与设备树合并）
+    kind: data
+    operationId: area.selectAreas
+    method: GET
+    path: /vdms/area/selectAreas.do
+    params: []
+    response: "{code,msg,data:AreaDevice[]}"
+    identity: session
+    readWrite: read
+    legacyCallSite: needs-evidence
+    status: contract-ready
+    note: 服务端 10 分钟缓存；areaID 的大小写待实机抓包 [挂起-生产]
+  - page: monitor/monIndex.jsp
+    newRoute: /monitor/index
+    action: 取子区域节点
+    kind: data
+    operationId: area.selectAreaByParentCodes
+    method: GET
+    path: /vdms/area/selectAreaByParentCodes.do
+    params: []
+    response: "{code,msg,data:AreaDevice[]}"
+    identity: session
+    readWrite: read
+    legacyCallSite: needs-evidence
+    status: contract-ready
+  - page: monitor/monIndex.jsp
+    newRoute: /monitor/index
+    action: 展开区域时加载关联大用户设备
+    kind: data
+    operationId: areaRelate.selectAreaDeviceRelateByAreaId
+    method: GET
+    path: /vdms/areaRelate/selectAreaDeviceRelateByAreaId.do
+    params:
+      - areaId
+    response: "{code,msg,data:AreaDeviceRelate[]}"
+    identity: session
+    readWrite: read
+    legacyCallSite: needs-evidence
+    status: contract-ready
+  - page: monitor/monAll.jsp（监测页内面板）
+    newRoute: /monitor/index
+    action: 取水厂最新值
+    kind: data
+    operationId: monnitor.selectWorksByCode
+    method: GET
+    path: /vdms/monnitor/selectWorksByCode.do
+    params:
+      - code
+    response: "{code,msg,data:WaterWorks[]}"
+    identity: session
+    readWrite: read
+    legacyCallSite: needs-evidence
+    status: contract-ready
+    note: 返回数组；编号查不到是空数组
+  - page: monitor/waterCell.jsp（监测页内面板）
+    newRoute: /monitor/index
+    action: 取水厂下水源井最新值
+    kind: data
+    operationId: monnitor.selectByDeviceTypeAndPrentCode
+    method: GET
+    path: /vdms/monnitor/selectByDeviceTypeAndPrentCode.do
+    params:
+      - deviceType
+      - parentCode
+    response: "{code,msg,data:WaterCell[]}"
+    identity: session
+    readWrite: read
+    legacyCallSite: needs-evidence
+    status: contract-ready
+    note: 参数名是大写 C 的 parentCode，与 /device 前缀接口的 parentcode 不一致
+  - page: monitor/pressPoint.jsp（监测页内面板）
+    newRoute: /monitor/index
+    action: 取监测点最新值
+    kind: data
+    operationId: monnitor.selectPressPointByDeviceTypeAndPrentCode
+    method: GET
+    path: /vdms/monnitor/selectPressPointByDeviceTypeAndPrentCode.do
+    params:
+      - deviceType
+      - parentCode
+    response: "{code,msg,data:PressPoint[]}"
+    identity: session
+    readWrite: read
+    legacyCallSite: needs-evidence
+    status: contract-ready
+  - page: monitor/pressPoint.jsp（监测页内面板）
+    newRoute: /monitor/index
+    action: 按编号取单个监测点
+    kind: data
+    operationId: monnitor.selectPressPointByCode
+    method: GET
+    path: /vdms/monnitor/selectPressPointByCode.do
+    params:
+      - code
+    response: "{code,msg,data:PressPoint|null}"
+    identity: session
+    readWrite: read
+    legacyCallSite: needs-evidence
+    status: contract-ready
+  - page: monitor/pumpRoom.jsp（监测页内面板）
+    newRoute: /monitor/index
+    action: 取配水泵最新值
+    kind: data
+    operationId: monnitor.selectPupmByDeviceTypeAndPrentCode
+    method: GET
+    path: /vdms/monnitor/selectPupmByDeviceTypeAndPrentCode.do
+    params:
+      - deviceType
+      - parentCode
+    response: "{code,msg,data:PumpRoom[]}"
+    identity: session
+    readWrite: read
+    legacyCallSite: needs-evidence
+    status: contract-ready
+  - page: monitor/addChlorine.jsp（监测页内面板）
+    newRoute: /monitor/index
+    action: 取加氯罐最新值
+    kind: data
+    operationId: monnitor.selectAddChlorineByDeviceTypeAndPrentCode
+    method: GET
+    path: /vdms/monnitor/selectAddChlorineByDeviceTypeAndPrentCode.do
+    params:
+      - deviceType
+      - parentCode
+    response: "{code,msg,data:AddChlorine[]}"
+    identity: session
+    readWrite: read
+    legacyCallSite: needs-evidence
+    status: contract-ready
+  - page: monitor/addChlorine.jsp（监测页内面板）
+    newRoute: /monitor/index
+    action: 取加压泵最新值
+    kind: data
+    operationId: monnitor.selectPressureStationByDeviceTypeAndPrentCode
+    method: GET
+    path: /vdms/monnitor/selectPressureStationByDeviceTypeAndPrentCode.do
+    params:
+      - deviceType
+      - parentCode
+    response: "{code,msg,data:PressureStation[]}"
+    identity: session
+    readWrite: read
+    legacyCallSite: needs-evidence
+    status: contract-ready
+  - page: monitor/pressureStation.jsp（监测页内面板）
+    newRoute: /monitor/index
+    action: 取加压站最新值
+    kind: data
+    operationId: monnitor.selectCompStationMonitorByCode
+    method: GET
+    path: /vdms/monnitor/selectCompStationMonitorByCode.do
+    params:
+      - code
+    response: "{code,msg,data:CompStation[]}"
+    identity: session
+    readWrite: read
+    legacyCallSite: needs-evidence
+    status: contract-ready
+    note: 返回 List 而不是单个对象
+  - page: monitor/bigUser.jsp（监测页内面板）
+    newRoute: /monitor/index
+    action: 按区域取大用户最新值
+    kind: data
+    operationId: bigUser.selectBigUserMonitorByAreaID
+    method: GET
+    path: /vdms/bigUser/selectBigUserMonitorByAreaID.do
+    params:
+      - areaId
+    response: "{code,msg,data:BigUser[]}"
+    identity: session
+    readWrite: read
+    legacyCallSite: needs-evidence
+    status: contract-ready
+  - page: monitor/bigUser.jsp（监测页内面板）
+    newRoute: /monitor/index
+    action: 按大用户编号取最新值
+    kind: data
+    operationId: bigUser.selectBigUserMonitorByBigUserID
+    method: GET
+    path: /vdms/bigUser/selectBigUserMonitorByBigUserID.do
+    params:
+      - bigUserID
+    response: "{code,msg,data:BigUser[]}"
+    identity: session
+    readWrite: read
+    legacyCallSite: needs-evidence
+    status: contract-ready
+    note: 返回 List 而不是单个对象
+  - page: monitor/waterCell.jsp
+    newRoute: /monitor/water-cell/:code
+    action: 查询单个水源井最新数据
+    kind: data
+    operationId: monnitor.selectWaterCellByCode
+    method: GET
+    path: /vdms/monnitor/selectWaterCellByCode.do
+    params:
+      - code
+    response: "{code,msg,data:WaterCell|null}"
+    identity: session
+    readWrite: read
+    legacyCallSite: needs-evidence
+    status: contract-ready
+    note: data 为 null 表示查无此井，是空态而不是错误
+  - page: monitor/waterCell.jsp
+    newRoute: 不迁移为新数据接口
+    action: 跳转加氯页
+    kind: navigation
+    path: /vdms/device/addChlorine.do
+    identity: session
+    readWrite: navigation
+    legacyCallSite: src/main/java/com/community/controller/
+    status: do-not-consume-as-data
+    note: 返回视图名（`monitor/addChlorine`），按 C 类导航处理，不能登记成数据 API
+  - page: monitor 各面板（历史查询页签：水厂）
+    newRoute: /monitor/index
+    action: 水厂历史分页
+    kind: data
+    operationId: monnitor.selectWorksByCodeAndTimePage
+    method: GET
+    path: /vdms/monnitor/selectWorksByCodeAndTimePage.do
+    params:
+      - code
+      - startTime
+      - endTime
+      - pageNo
+      - PageSize
+    response: "{code,msg,data:{pageNo,pageSize,total,pages,dataList:WaterWorks[]}}"
+    identity: session
+    readWrite: read
+    legacyCallSite: needs-evidence
+    status: contract-ready
+  - page: monitor 各面板（历史查询页签：水厂）
+    newRoute: /monitor/index
+    action: 水厂出水压力/瞬时流量曲线
+    kind: data
+    operationId: monnitor.selectWorksByCodeAndTime
+    method: GET
+    path: /vdms/monnitor/selectWorksByCodeAndTime.do
+    params:
+      - code
+      - startTime
+      - endTime
+      - twoFieldName
+    response: "{code,msg,data:{data0:[[ts,value]],data1:[[ts,value]]}}"
+    identity: session
+    readWrite: read
+    legacyCallSite: needs-evidence
+    status: contract-ready
+  - page: monitor 各面板（历史查询页签：水厂）
+    newRoute: /monitor/index
+    action: 水厂单字段曲线
+    kind: data
+    operationId: monnitor.selectWorkSinglByCodeAndTime
+    method: GET
+    path: /vdms/monnitor/selectWorkSinglByCodeAndTime.do
+    params:
+      - code
+      - startTime
+      - endTime
+      - fieldName
+      - paraIndex
+    response: "{code,msg,data:{datas:[[ts,value]]}|null}"
+    identity: session
+    readWrite: read
+    legacyCallSite: needs-evidence
+    status: contract-ready
+  - page: monitor 各面板（历史查询页签：水源井）
+    newRoute: /monitor/index
+    action: 水源井历史分页
+    kind: data
+    operationId: monnitor.selectWellByCodeAndTimePage
+    method: GET
+    path: /vdms/monnitor/selectWellByCodeAndTimePage.do
+    params:
+      - code
+      - startTime
+      - endTime
+      - pageNo
+      - PageSize
+    response: "{code,msg,data:{pageNo,pageSize,total,pages,dataList:WaterCell[]}}"
+    identity: session
+    readWrite: read
+    legacyCallSite: needs-evidence
+    status: contract-ready
+  - page: monitor 各面板（历史查询页签：水源井）
+    newRoute: /monitor/index
+    action: 水源井水位/瞬时流量曲线
+    kind: data
+    operationId: monnitor.selectWellTwoByCodeAndTime
+    method: GET
+    path: /vdms/monnitor/selectWellTwoByCodeAndTime.do
+    params:
+      - code
+      - startTime
+      - endTime
+      - twoFieldName
+    response: "{code,msg,data:{data0:[[ts,value]],data1:[[ts,value]]}}"
+    identity: session
+    readWrite: read
+    legacyCallSite: needs-evidence
+    status: contract-ready
+  - page: monitor 各面板（历史查询页签：水源井）
+    newRoute: /monitor/index
+    action: 水源井单字段曲线
+    kind: data
+    operationId: monnitor.selectWellSinglByCodeAndTime
+    method: GET
+    path: /vdms/monnitor/selectWellSinglByCodeAndTime.do
+    params:
+      - code
+      - startTime
+      - endTime
+      - fieldName
+    response: "{code,msg,data:{datas:[[ts,value]]}|null}"
+    identity: session
+    readWrite: read
+    legacyCallSite: needs-evidence
+    status: contract-ready
+    note: 新契约按语义修正为二元组，后端实现必须补 break，前端不兼容三元组
+  - page: monitor 各面板（历史查询页签：监测点）
+    newRoute: /monitor/index
+    action: 监测点历史分页
+    kind: data
+    operationId: monnitor.selectPressPointByCodeAndTimePage
+    method: GET
+    path: /vdms/monnitor/selectPressPointByCodeAndTimePage.do
+    params:
+      - code
+      - startTime
+      - endTime
+      - pageNo
+      - PageSize
+    response: "{code,msg,data:{pageNo,pageSize,total,pages,dataList:PressPoint[]}}"
+    identity: session
+    readWrite: read
+    legacyCallSite: needs-evidence
+    status: contract-ready
+  - page: monitor 各面板（历史查询页签：监测点）
+    newRoute: /monitor/index
+    action: 监测点压力曲线
+    kind: data
+    operationId: monnitor.selectPressPointByCodeAndTime
+    method: GET
+    path: /vdms/monnitor/selectPressPointByCodeAndTime.do
+    params:
+      - code
+      - startTime
+      - endTime
+    response: "{code,msg,data:{press:[[ts,value]]}}"
+    identity: session
+    readWrite: read
+    legacyCallSite: needs-evidence
+    status: contract-ready
+  - page: monitor 各面板（历史查询页签：大用户）
+    newRoute: /monitor/index
+    action: 大用户历史分页
+    kind: data
+    operationId: bigUser.selectBigUserMonitorByCodeAndTimePage
+    method: GET
+    path: /vdms/bigUser/selectBigUserMonitorByCodeAndTimePage.do
+    params:
+      - bigUserID
+      - startTime
+      - endTime
+      - pageNo
+      - PageSize
+    response: "{code,msg,data:{pageNo,pageSize,total,pages,dataList:BigUser[]}}"
+    identity: session
+    readWrite: read
+    legacyCallSite: needs-evidence
+    status: contract-ready
+  - page: monitor 各面板（历史查询页签：大用户）
+    newRoute: /monitor/index
+    action: 大用户流量曲线
+    kind: data
+    operationId: bigUser.selectBigUserMonitorSinglByCodeAndTime
+    method: GET
+    path: /vdms/bigUser/selectBigUserMonitorSinglByCodeAndTime.do
+    params:
+      - bigUserID
+      - startTime
+      - endTime
+      - fieldName
+    response: "{code,msg,data:{datas:[[ts,value]]}|null}"
+    identity: session
+    readWrite: read
+    legacyCallSite: needs-evidence
+    status: contract-ready
+  - page: monitor 各面板（历史查询页签：泵房）
+    newRoute: /monitor/index
+    action: 配水泵耗电量曲线
+    kind: data
+    operationId: monnitor.selectPumpSinglByCodeAndTime
+    method: GET
+    path: /vdms/monnitor/selectPumpSinglByCodeAndTime.do
+    params:
+      - code
+      - startTime
+      - endTime
+      - fieldName
+      - paraIndex
+    response: "{code,msg,data:{datas:[[ts,value]]}|null}"
+    identity: session
+    readWrite: read
+    legacyCallSite: needs-evidence
+    status: contract-ready
+  - page: monitor 各面板（历史查询页签：加氯）
+    newRoute: /monitor/index
+    action: 加氯罐单字段曲线
+    kind: data
+    operationId: monnitor.selectAddChlorineSinglByCodeAndTime
+    method: GET
+    path: /vdms/monnitor/selectAddChlorineSinglByCodeAndTime.do
+    params:
+      - code
+      - startTime
+      - endTime
+      - fieldName
+      - paraIndex
+    response: "{code,msg,data:{datas:[[ts,value]]}|null}"
+    identity: session
+    readWrite: read
+    legacyCallSite: needs-evidence
+    status: contract-ready
+  - page: monitor 各面板（历史查询页签：加压站）
+    newRoute: /monitor/index
+    action: 加压泵耗电量曲线
+    kind: data
+    operationId: monnitor.selectPressureStationSinglByCodeAndTime
+    method: GET
+    path: /vdms/monnitor/selectPressureStationSinglByCodeAndTime.do
+    params:
+      - code
+      - startTime
+      - endTime
+      - fieldName
+      - paraIndex
+    response: "{code,msg,data:{datas:[[ts,value]]}|null}"
+    identity: session
+    readWrite: read
+    legacyCallSite: needs-evidence
+    status: contract-ready
+  - page: monitor 各面板（历史查询页签：加压站）
+    newRoute: /monitor/index
+    action: 加压站单字段曲线
+    kind: data
+    operationId: monnitor.selectCompStationSinglByCodeAndTime
+    method: GET
+    path: /vdms/monnitor/selectCompStationSinglByCodeAndTime.do
+    params:
+      - code
+      - startTime
+      - endTime
+      - fieldName
+      - paraIndex
+    response: "{code,msg,data:{datas:[[ts,value]]}|null}"
+    identity: session
+    readWrite: read
+    legacyCallSite: needs-evidence
+    status: contract-ready
+  - page: 整站顶栏 · 告警滚动条
+    newRoute: （全局元素，不挂某个路由）
+    action: 最新一批告警滚动 + 条数徽标
+    kind: data
+    operationId: alarm.selectAlarmInfoByMaxTime
+    method: GET
+    path: /vdms/alarm/selectAlarmInfoByMaxTime.do
+    params: []
+    response: "{code,msg,data:[{id,alarmCode,alarmName,alarmItem,alarmTime,alarmValue}]}"
+    identity: session
+    readWrite: read
+    legacyCallSite: needs-evidence
+    newCallSite: src/layout/components/lay-alarm-ticker/index.vue → src/api/alarm.ts
+    status: contract-ready
+    note: |-
+      调 `initAlarmInfo`，于是新前端挂在 layout 顶栏、三个导航形态都出，而不是 monIndex 内。
+      所以文案与计数只能写「最新一批」，不能写「今日全部报警」
+  - page: monitor/monIndex.jsp
+    newRoute: /monitor/index
+    action: 运营管理条
+    kind: data
+    status: pending-survey
+    note: "`/monnitor/procedureUp_selectYunYing.do`（modular/monitor.js:2540）属地图监测叠加层"
+  - page: 总览（P2 指标带）
+    newRoute: /portal
+    action: 运营总览指标（13 字段，杨庄/五里坨双列，125s 刷新）
+    kind: data
+    operationId: monnitor.selectYunYing
+    method: GET
+    path: /vdms/monnitor/procedureUp_selectYunYing.do
+    params: []
+    response: "{code,msg,data:[{daytotalflow,…,13 键}]}；数据源未配置是 code=1 + data:null"
+    identity: session
+    readWrite: read
+    legacyCallSite: needs-evidence
+    status: contract-ready
+    note: |-
+      接替上一条 pending 中 `procedureUp_selectYunYing.do` 的归属（报警条仍 pending）。
+      monitor-service 走独立的 productdata 只读数据源（scada），未配置时 code=1，不得用现有接口拼近似值
+  - page: 报警设置（系统管理）
+    newRoute: /system/alarm-setting
+    action: 读取报警阈值列表（页面首屏）
+    kind: data
+    operationId: system.alarmSetting.list
+    method: GET
+    path: /vdms/alarmSetting/selectAlarmSettingList
+    params: []
+    response: 裸数组 AlarmSetting[]，查无 []
+    identity: session
+    readWrite: read
+    legacyPath: /alarmSetting/getAlarmList（ModelAndView，列表在 JSP 内 c:forEach 渲染）
+    legacyHandler: com/community/controller/system/ getAlarmList
+    legacyCallSite: needs-evidence
+    status: contract-ready
+    note: 更新只发 settingId+upperLimit+lowerLimit、新增不带 settingId 已获后端确认
+  - page: 报警设置（系统管理）
+    newRoute: /system/alarm-setting
+    action: 读取当前用户的报警阈值设置
+    kind: data
+    operationId: system.alarmSetting.get
+    method: GET
+    path: /vdms/alarmSetting/getAlarmSettingById
+    params:
+      - alarmSettingId
+    response: 裸对象 AlarmSetting（空对象 {} = 没这条，无 result/code 包络）
+    identity: session
+    readWrite: read
+    legacyPath: /alarmSetting/getAlarmSettingById.mvc
+    legacyHandler: com/community/controller/system/ getAlarmSettingById
+    legacyCallSite: needs-evidence
+    status: contract-ready
+    note: 共享 已交付；三条 alarmSetting 的 wire 形态各不相同，get 是裸对象，不要按信封解
+  - page: 报警设置（系统管理）
+    newRoute: /system/alarm-setting
+    action: 保存报警阈值设置
+    kind: data
+    operationId: system.alarmSetting.saveOrUpdate
+    method: POST
+    path: /vdms/alarmSetting/saveOrUpdateAlarmSetting
+    params:
+      - settingId
+      - alarmCode
+      - alarmName
+      - alarmItem
+      - upperLimit
+      - lowerLimit
+    body: application/x-www-form-urlencoded
+    response: "{result:success} / {result:fail,message}"
+    identity: session
+    readWrite: write
+    legacyPath: /alarmSetting/saveOrUpdateAlarmSetting.mvc
+    legacyHandler: com/community/controller/system/ saveOrUpdateAlarmSetting
+    legacyCallSite: needs-evidence
+    status: contract-ready
+    note: settingId 为空走 insert、否则 selective update（只改非 null 列）
+  - page: 报警设置（系统管理）
+    newRoute: /system/alarm-setting
+    action: 批量删除报警阈值
+    kind: data
+    operationId: system.alarmSetting.delete
+    method: POST
+    path: /vdms/alarmSetting/daleteAlarmSetting
+    params:
+      - settingIdString
+    response: "{result:success} / {result:fail,message}"
+    identity: session
+    readWrite: write
+    legacyPath: /alarmSetting/daleteAlarmSetting.mvc
+    legacyHandler: com/community/controller/system/ daleteAlarmSetting
+    legacyCallSite: needs-evidence
+    status: contract-ready
+  - page: monitor 设备树
+    newRoute: /monitor/index
+    action: 按父设备与类型取子设备（树逐级展开）
+    kind: data
+    operationId: device.selectDevideByParentIdAndDeviceType
+    method: GET
+    path: /vdms/device/selectDevideByParentIdAndDeviceType.do
+    legacyCallSite: needs-evidence
+    status: contract-ready
+    note: 后端 monitor 契约已交付，我方 src/api 尚未登记消费，补进清单避免重复要接口
+  - page: monitor 设备参数
+    newRoute: 不迁移为新页面消费
+    action: 按设备编码+参数序号取 SCADA 点位名（paraName）
+    kind: data
+    operationId: devicepara.selectMonitorParaByDeviceCodeAndParaIndex
+    method: GET
+    path: /vdms/devicepara/selectMonitorParaByDeviceCodeAndParaIndex.do
+    legacyPath: needs-evidence
+    legacyHandler: com/community/controller/ selectMonitorParaByDeviceCodeAndParaIndex
+    legacyCallSite: needs-evidence
+    status: contract-ready
+    note: |-
+      若要用它替换硬编码，这条要升为正式消费项（见工单 §3 B2）。」
+      `monitordevicesparas` 全表 5 列里没有任何量程/单位列；② 前端从没写死过上限，
+      面板上的「上限（MPa）」来自实时接口的 `upper_Limit`/`lower_Limit`，`966` 是一条读数不是上限；
+      要用数据替掉它得先补 `paraNameCN` 的覆盖率（479 行里 141 行 NULL，
+      且水厂/配水泵/加氯罐/加压站几乎全 NULL）——那是数据清洗批的活，见批次卡待补
+  - page: 工单附件（各派单页共用）
+    newRoute: /dispatch/index
+    action: 列出某业务对象的附件
+    kind: data
+    operationId: file.attachment.select
+    method: GET
+    path: /vdms/attachment/selectByObjectidAndLayerName
+    params:
+      - objectid
+      - layerName
+    response: "{code,msg,data:Attachment[]}"
+    identity: session
+    readWrite: read
+    legacyPath: needs-evidence
+    legacyHandler: com/community/controller/ selectByObjectidAndLayerName
+    legacyCallSite: needs-evidence
+    status: contract-ready
+    note: 查无回空数组；uploaddate 是毫秒时间戳数字，前端展示时自行格式化
+  - page: 工单附件（各派单页共用）
+    newRoute: /dispatch/index
+    action: 上传附件
+    kind: data
+    operationId: file.attachment.baiduUpload
+    method: POST
+    path: /vdms/attachment/baiduUpload
+    params:
+      - file
+      - FID
+      - layerName
+    body: multipart/form-data
+    response: "{code,msg,data:null}"
+    identity: session
+    readWrite: write
+    legacyPath: needs-evidence
+    legacyHandler: com/community/controller/ baiduUpload（@RequestParam("file")）
+    legacyCallSite: needs-evidence
+    status: contract-ready
+  - page: 工单附件（各派单页共用）
+    newRoute: /dispatch/index
+    action: 删除附件
+    kind: data
+    operationId: file.attachment.delete
+    method: POST
+    path: /vdms/attachment/deleteByPrimaryKey
+    params:
+      - id
+      - fileGUIDName
+    response: "{code,msg,data:null}"
+    identity: session
+    readWrite: write
+    legacyPath: needs-evidence
+    legacyHandler: com/community/controller/ deleteByPrimaryKey
+    legacyCallSite: needs-evidence
+    status: contract-ready
+  - page: 工单附件（各派单页共用）
+    newRoute: /dispatch/index
+    action: 下载/预览附件本体
+    kind: data
+    operationId: file.attachment.download
+    method: GET
+    path: /vdms/attachment/download
+    params:
+      - path
+    response: 二进制（按扩展名给 Content-Type）
+    identity: session
+    readWrite: read
+    legacyPath: needs-evidence
+    legacyCallSite: 无（新增端点，x-l3-origin 为 new）
+    status: contract-ready
+    note: 切割后没有 war 静态目录，select 查到的 stortPath 要靠这条取字节；部署方也可改 nginx 直出存储目录
+  - page: 停水/通水工单（移动端链）
+    newRoute: /dispatch/index
+    action: 大文件上传（进度条轮询）
+    kind: data
+    legacyPath: /fileUpload/upload
+    legacyHandler: WEB-INF/web.xml:92 FileUploadServlet（非 Spring，进度走 :100 FileProgressServlet）
+    legacyCallSite: needs-evidence
+    status: pending-survey
+    note: 切割后必须由后端给出统一的上传统一入口与进度查询语义
+  - page: GIS 管线底图
+    newRoute: /gis/index
+    action: 取管线几何
+    kind: data
+    operationId: gis.pipeLines
+    method: GET
+    path: /vdms/gis/pipeLines
+    params:
+      - minX
+      - minY
+      - maxX
+      - maxY
+    response: 裸 GeoJSON FeatureCollection（LineString，无包络）
+    identity: session
+    readWrite: read
+    legacyPath: needs-evidence
+    legacyHandler: com/community/controller/ pipeLines
+    legacyCallSite: needs-evidence
+    status: contract-ready
+    note: bbox 四参齐全才生效；不带 bbox 走全量+10 分钟缓存，带 bbox 每次现算
+  - page: GIS 管线底图
+    newRoute: /gis/index
+    action: 取管线点几何
+    kind: data
+    operationId: gis.pipePoints
+    method: GET
+    path: /vdms/gis/pipePoints
+    params:
+      - minX
+      - minY
+      - maxX
+      - maxY
+    response: 裸 GeoJSON FeatureCollection（Point，无包络）
+    identity: session
+    readWrite: read
+    legacyPath: needs-evidence
+    legacyHandler: com/community/controller/ pipePoints
+    legacyCallSite: needs-evidence
+    status: contract-ready
+  - page: GIS 爆管点图层
+    newRoute: /gis/index
+    action: 按条件分页取爆管点
+    kind: data
+    operationId: gis.valves
+    method: GET
+    path: /vdms/gis/valves
+    params:
+      - pno
+      - material
+      - spec
+      - pageNo
+      - pageSize
+    response: "{code,msg,data:{dataList,pageNo,pageSize,total,pages}}（Row 为 sde.JSPOINT 34 字段透传）"
+    identity: session
+    readWrite: read
+    legacyPath: /jspoint/selectJSPOINTByConditionPage
+    legacyHandler: com/community/controller/ selectJSPOINTByConditionPage
+    legacyCallSite: needs-evidence
+    status: contract-ready
+    note: scode='阀门' 是服务端硬条件；跨 sde 库；shape（WKB 几何）不序列化，地图落点另取
+  - page: GIS 爆管点图层
+    newRoute: /gis/index
+    action: 按 objectid 更新爆管点
+    kind: data
+    operationId: gis.updateValveState
+    method: POST
+    path: /vdms/gis/valves/{objectid}/state
+    params:
+      - objectid
+    body: application/x-www-form-urlencoded
+    response: "{code,msg,data:null}；不存在回 code:1 msg=阀门不存在：{id}（不脏写）"
+    identity: session
+    readWrite: write
+    legacyPath: /jspoint/updateJSPOINTByObjectid
+    legacyHandler: com/community/controller/ updateJSPOINTByObjectid
+    legacyCallSite: needs-evidence
+    status: contract-ready
+  - page: GIS 主图·查询下拉
+    newRoute: /gis/index
+    action: 按道路名模糊查询管段与节点
+    kind: data
+    operationId: gis.queryByRoad
+    method: GET
+    path: /vdms/gis/query/byRoad
+    params:
+      - road
+    response: "{code,msg,data:{road,lines,points,roadGroups,summary}}；lines/points 为裸 GeoJSON FeatureCollection"
+    identity: session
+    readWrite: read
+    legacyPath: 查询统计-按道路名查询（既有功能）
+    legacyHandler: needs-evidence
+    legacyCallSite: needs-evidence
+    status: contract-ready
+    note: |-
+      **不另开查询统计菜单页**，一律接进 GIS 主图右上「查询」下拉。
+      该下拉列全 8 项统计，本端点是唯一已实现的 ready 项；结果表内嵌在卡片里，与主图
+      SOURCE_ROAD 高亮共用一次请求。/gis/index?road=<关键词> 深链自动切到该面板。
+      与 pipeLines?road= / pipePoints?road= 不同源口径：后者只对 ROAD 列 like（真库该列全 NULL，
+      因此恒空）；本端点 起先把关键词解析成 WGS84 空间范围
+      （道路中心线走廊 → 空间检索；否则属性并集 → 属性检索），范围随响应返回并用于地图定位，
+      结果里带 extent / extentSource / extentCached 三个字段。 起走廊缓冲按 bufferKm（km，默认 0.025 ≈ 25 m）可调，
+      响应回 bufferKm / bufferApplied；查询条件（道路名 + 缓冲）与结果表在
+      GIS 主图**左侧抽屉**同屏，不再占用右上查询卡片
+  - page: GIS 问题上报图层
+    newRoute: /gis/index
+    action: 新增问题上报
+    kind: data
+    operationId: file.question.insert
+    method: POST
+    path: /vdms/question/insertQuestion
+    params:
+      - question_Title
+      - question_Type
+      - question_Des
+      - pixel
+      - color
+      - map_Param
+    response: "{code,msg,data:null}"
+    identity: session
+    readWrite: write
+    legacyPath: /question/insertQuestion
+    legacyHandler: com/community/controller/ insertQuestion
+    legacyCallSite: needs-evidence
+    status: contract-ready
+    note: |-
+      路径无 .do/.mvc 后缀，切割后要确认后缀收口时不能被网关漏掉。
+      Question_State 固定「未处理」、Question_Time 取当前时间、上报人取 token sub，前端传了也被忽略
+  - page: GIS 问题上报图层
+    newRoute: /gis/index
+    action: 按状态或时间统计问题数
+    kind: data
+    operationId: file.question.counts
+    method: GET
+    path: /vdms/question/selectCountsGroupByStateOrTime
+    params:
+      - state
+      - startTime
+      - endTime
+    response: "{code,msg,data:[{Question_State,counts}]}"
+    identity: session
+    readWrite: read
+    legacyPath: needs-evidence
+    legacyHandler: com/community/controller/ selectCountsGroupByStateOrTime
+    legacyCallSite: needs-evidence
+    status: contract-ready
+  - page: GIS 问题上报图层
+    newRoute: /gis/index
+    action: 按状态或时间分页取问题
+    kind: data
+    operationId: file.question.page
+    method: GET
+    path: /vdms/question/selectQuestionByStateOrTimePage
+    params:
+      - state
+      - startTime
+      - endTime
+      - pageNo
+      - PageSize
+    response: "{code,msg,data:PageResult{dataList,pageNo,pageSize,total,pages}}"
+    identity: session
+    readWrite: read
+    legacyPath: needs-evidence
+    legacyHandler: com/community/controller/ selectQuestionByStateOrTimePage
+    legacyCallSite: needs-evidence
+    status: contract-ready
+  - page: GIS 问题上报图层
+    newRoute: /gis/index
+    action: 按 Question_ID 更新问题
+    kind: data
+    operationId: file.question.update
+    method: POST
+    path: /vdms/question/updateQuestionByQuestion_ID
+    params:
+      - question_ID
+      - question_Result
+      - question_State
+    response: "{code,msg,data:null}"
+    identity: session
+    readWrite: write
+    legacyPath: /question/updateQuestionByQuestion_ID
+    legacyHandler: com/community/controller/ updateQuestionByQuestion_ID
+    legacyCallSite: needs-evidence
+    status: contract-ready
+    note: 参数命名混用大写下划线（Question_ID），属工单附录 B 的大小写收口范围
+  - page: routing/routingPlan.jsp
+    newRoute: /routing/plan
+    action: 新增巡检计划
+    kind: data
+    operationId: routing.go2AddRoutingPlan
+    method: POST
+    path: /vdms/routing/go2AddRoutingPlan.mvc
+    params:
+      - routingMan
+      - routingType
+      - planBeginTimeString
+      - planEndTimeString
+      - routingArea
+      - routingLine
+    body: application/x-www-form-urlencoded
+    response: "{result:success|fail,message}（0.1.0-bpm1 起业务表写真 + 引擎推进）"
+    identity: session
+    readWrite: write
+    legacyCallSite: needs-evidence
+    legacyPath: /routing/go2AddRoutingPlan.mvc
+    legacyHandler: com/community/controller/routing/ go2AddRoutingPlan
+    status: contract-ready
+    note: 已回后端定点核对，本条参数先按契约登记
+  - page: routing/routingPlan.jsp
+    newRoute: /routing/plan
+    action: 修改巡检计划
+    kind: data
+    operationId: routing.go2UpdateRoutingPlan
+    method: POST
+    path: /vdms/routing/go2UpdateRoutingPlan.mvc
+    params:
+      - routingPlanId
+      - routingMan
+      - routingType
+      - planBeginTimeString
+      - planEndTimeString
+      - planCreateTimeString
+      - routingArea
+      - routingLine
+      - mapScope
+    body: application/x-www-form-urlencoded
+    response: text/plain：修改成功 | 修改失败
+    identity: session
+    readWrite: write
+    legacyCallSite: needs-evidence
+    legacyPath: /routing/go2UpdateRoutingPlan.mvc
+    legacyHandler: com/community/controller/routing/ go2UpdateRoutingPlan
+    status: contract-ready
+    note: |-
+      纯文本是结果本身，按 expect:"text" 取串判"修改成功"（与 leak/equip 同形态）。
+      处理器绑的是命令对象 RoutingPlan，不是逐个 getParameter，所以表单里没写的字段新服务也不该要求必填：
+  - page: routing/routingPlan.jsp
+    newRoute: /routing/plan
+    action: 按计划主键取计划详情（编辑回显）
+    kind: data
+    operationId: routing.getRoutingPlanDetailByPlanId
+    method: GET
+    path: /vdms/routing/getRoutingPlanDetailByPlanId.mvc
+    params:
+      - routingPlanId
+    response: "{RoutingPlan 驼峰裸对象；查无为 null}（routingPlanId/routingMan/routingType/routingArea/routingLine/mapScope）"
+    identity: session
+    readWrite: read
+    legacyCallSite: needs-evidence
+    legacyPath: /routing/getRoutingPlanDetailByPlanId.mvc
+    legacyHandler: com/community/controller/routing/ getRoutingPlanDetailByPlanId
+    status: contract-ready
+    note: 巡检域没有 equip 的 equipCount/equipContent，也没有 leak 的 leakTarget——别照抄同域模板
+  - page: routing/routingPlan.jsp
+    newRoute: /routing/plan
+    action: 删除巡检计划
+    kind: data
+    operationId: routing.go2deleteRoutingPlan
+    method: POST
+    path: /vdms/routing/go2deleteRoutingPlan.mvc
+    params:
+      - routingPlanIdTaskIdJson
+    body: application/x-www-form-urlencoded
+    response: "{result:success|fail,message}（0.1.0-bpm1 起业务表写真 + 引擎推进）"
+    identity: session
+    readWrite: write
+    legacyCallSite: needs-evidence
+    legacyPath: /routing/go2deleteRoutingPlan.mvc
+    legacyHandler: com/community/controller/routing/ go2deleteRoutingPlan
+    status: contract-ready
+  - page: routing/routingPlan.jsp
+    newRoute: /routing/plan
+    action: 提交巡检计划进入审批
+    kind: data
+    operationId: routing.go2SubmitRoutingPlan
+    method: POST
+    path: /vdms/routing/go2SubmitRoutingPlan.mvc
+    params:
+      - routingPlanIdTaskIdJson
+    body: application/x-www-form-urlencoded
+    response: "{result:success|fail,message}（0.1.0-bpm1 起业务表写真 + 引擎推进）"
+    identity: session
+    readWrite: write
+    legacyCallSite: needs-evidence
+    legacyPath: /routing/go2SubmitRoutingPlan.mvc
+    legacyHandler: com/community/controller/routing/ go2SubmitRoutingPlan
+    status: contract-ready
+  - page: routing/routingPlan.jsp
+    newRoute: /routing/plan
+    action: 由计划生成巡检任务单
+    kind: data
+    operationId: routing.go2generateRoutingTask
+    method: POST
+    path: /vdms/routing/go2generateRoutingTask.mvc
+    params:
+      - routingPlanId
+      - taskId
+    body: application/x-www-form-urlencoded
+    response: "{result:success|fail,message}（0.1.0-bpm1 起业务表写真 + 引擎推进）"
+    identity: session
+    readWrite: write
+    legacyCallSite: needs-evidence
+    legacyPath: /routing/go2generateRoutingTask.mvc
+    legacyHandler: com/community/controller/routing/ go2generateRoutingTask
+    status: contract-ready
+  - page: routing/routingApprove.jsp
+    newRoute: /routing/approve
+    action: 审批巡检计划（同意/退回）
+    kind: data
+    operationId: routing.go2ApprovalRoutingPlan
+    method: POST
+    path: /vdms/routing/go2ApprovalRoutingPlan.mvc
+    params:
+      - routingPlanIdTaskIdJson
+      - isSubmit
+      - approveReason
+    body: application/x-www-form-urlencoded
+    response: "{result:success|fail,message}（0.1.0-bpm1 起业务表写真 + 引擎推进）"
+    identity: session
+    readWrite: write
+    legacyCallSite: needs-evidence
+    legacyPath: /routing/go2ApprovalRoutingPlan.mvc
+    legacyHandler: com/community/controller/routing/ go2ApprovalRoutingPlan
+    status: contract-ready
+  - page: routing/routingTask.jsp
+    newRoute: /routing/task
+    action: 巡检任务派工到人
+    kind: data
+    operationId: routing.go2RoutingTaskAssign
+    method: POST
+    path: /vdms/routing/go2RoutingTaskAssign.mvc
+    params:
+      - routingTaskIdAssignJson
+      - routingMan
+    body: application/x-www-form-urlencoded
+    response: "{result:success|fail,message}（0.1.0-bpm1 起业务表写真 + 引擎推进）"
+    identity: session
+    readWrite: write
+    legacyCallSite: needs-evidence
+    legacyPath: /routing/go2RoutingTaskAssign.mvc
+    legacyHandler: com/community/controller/routing/ go2RoutingTaskAssign
+    status: contract-ready
+    note: 参数名与 leak/equip 的 *TaskAllot 不同族（这里是 Assign + routingMan，不是 Allot + *ManId）
+  - page: routing/routinghist.js
+    newRoute: /routing/task
+    action: 取本人未完成巡检任务（App 任务列表）
+    kind: data
+    operationId: routing.getMobileTasks_xj
+    method: POST
+    path: /vdms/routing/getMobileTasks_xj.mvc
+    params:
+      - userStr
+    body: application/x-www-form-urlencoded
+    response: 裸数组（0.1.0-bpm1 起真查引擎；按 versionId 收敛三域）
+    identity: session
+    readWrite: read
+    legacyCallSite: needs-evidence
+    legacyPath: /routing/getMobileTasks_xj.mvc
+    legacyHandler: com/community/controller/routing/ getMobileTasks
+    status: contract-ready
+    note: |-
+      起真查引擎、返回裸数组（空集也是 `[]`）；前端按数组处理，不能把空数组渲染成"接口故障"。
+      同页另一条 /mobileTaskManage_getMobileTasks.do 已无处理器，切割时不要按后者设计
+  - page: routing/routinghist.js
+    newRoute: /routing/task
+    action: 更新 App 端巡检任务（打点/完成回传）
+    kind: data
+    operationId: routing.updateAppRoutingTaskById
+    method: POST
+    path: /vdms/routing/updateAppRoutingTaskById.mvc
+    params:
+      - routingTask_Json
+      - operating
+    body: application/x-www-form-urlencoded
+    response: "{result,message}（submit/start 真写；0.1.0-bpm1 起 finish 也真写并推流程）"
+    identity: session
+    readWrite: write
+    legacyCallSite: needs-evidence
+    legacyPath: /routing/updateAppRoutingTaskById.mvc
+    legacyHandler: com/community/controller/routing/ updateTaskByTaskId_tj
+    status: contract-ready
+    note: 巡检 submit 分支写的是状态码 "3"（EnumTaskStatus.ALREADY_DONE.code）
+  - page: routing/routingMonitor.jsp
+    newRoute: /routing/monitor
+    action: 取巡检人员列表
+    kind: data
+    operationId: routing.getRoutingMans
+    method: POST
+    path: /vdms/routing/getRoutingMans.mvc
+    params: []
+    body: application/x-www-form-urlencoded
+    response: "[{id,realName,userName}]（裸数组，无 code 包络；无 jichaban 班组时回 []）"
+    identity: session
+    readWrite: read
+    legacyCallSite: needs-evidence
+    legacyPath: /routing/getRoutingMans.mvc
+    legacyHandler: com/community/controller/routing/ getRoutingMans
+    status: contract-ready
+    note: 任务页派工下拉
+  - page: routing/routingMonitor.jsp
+    newRoute: /routing/monitor
+    action: 取巡检人员当前坐标
+    kind: data
+    operationId: routing.getRoutingMansXy
+    method: POST
+    path: /vdms/routing/getRoutingMansXy.mvc
+    params: []
+    body: application/x-www-form-urlencoded
+    response: 裸数组（列名全大写）
+    identity: session
+    readWrite: read
+    legacyCallSite: needs-evidence
+    legacyPath: /routing/getRoutingMansXy.mvc
+    legacyHandler: com/community/controller/routing/ getRoutingMansXy
+    status: contract-ready
+  - page: routing/routingMonitor.jsp
+    newRoute: /routing/monitor
+    action: 保存巡检轨迹点
+    kind: data
+    operationId: routing.saveRoutingXys
+    method: POST
+    path: /vdms/routing/saveRoutingXys.mvc
+    params:
+      - routingXys_Json
+    body: application/x-www-form-urlencoded
+    response: "{result,message}"
+    identity: session
+    readWrite: write
+    legacyCallSite: needs-evidence
+    legacyPath: /routing/saveRoutingXys.mvc
+    legacyHandler: com/community/controller/routing/ saveRoutingXys
+    status: contract-ready
+  - page: routing/routinghist.js
+    newRoute: /routing/his-track
+    action: 取某人某任务的历史轨迹点
+    kind: data
+    operationId: routing.getRoutingHistXy
+    method: POST
+    path: /vdms/routing/getRoutingHistXy.mvc
+    params:
+      - userName
+      - taskId
+      - date_start
+      - date_end
+    body: application/x-www-form-urlencoded
+    response: 裸数组（列名全大写）
+    identity: session
+    readWrite: read
+    legacyCallSite: needs-evidence
+    legacyPath: /routing/getRoutingHistXy.mvc
+    legacyHandler: com/community/controller/routing/ getRoutingHistXy
+    status: contract-ready
+  - page: 巡检终端（老 webapp 无调用点）
+    newRoute: /routing/monitor
+    action: 巡检签到（写 map_Scope）
+    kind: data
+    operationId: routing.signIn_routing
+    method: POST
+    path: /vdms/routing/signIn_routing.mvc
+    params:
+      - mapScope_Json
+      - routingPlanID
+    body: application/x-www-form-urlencoded
+    response: "{result,message}"
+    identity: session
+    readWrite: write
+    legacyCallSite: needs-evidence
+    legacyPath: /routing/signIn_routing.mvc
+    legacyHandler: com/community/controller/routing/ signIn_routing
+    status: contract-ready
+  - page: routing/routingPlan.js
+    newRoute: /routing/plan
+    action: 判定当前用户的流程节点（单节点）
+    kind: data
+    operationId: routing.getJudgmentWorkFlowTaskId
+    method: POST
+    path: /vdms/routing/getJudgmentWorkFlowTaskId.mvc
+    params:
+      - taskId
+    body: application/x-www-form-urlencoded
+    response: text/plain：1（有节点）| -1（无）
+    identity: session
+    readWrite: read
+    legacyCallSite: needs-evidence
+    legacyPath: /routing/getJudgmentWorkFlowTaskId.mvc
+    legacyHandler: com/community/controller/ getJudgmentWorkFlowTaskId（RoutingController 继承）
+    status: contract-ready
+  - page: routing/routingApprove.jsp
+    newRoute: /routing/approve
+    action: 判定当前用户的流程节点（批量）
+    kind: data
+    operationId: routing.getBatchJudgmentWorkFlowTaskId
+    method: POST
+    path: /vdms/routing/getBatchJudgmentWorkFlowTaskId.mvc
+    params:
+      - taskIdsStr
+    body: application/x-www-form-urlencoded
+    response: text/plain：1 | -1（任一缺失即 -1）
+    identity: session
+    readWrite: read
+    legacyCallSite: needs-evidence
+    legacyPath: /routing/getBatchJudgmentWorkFlowTaskId.mvc
+    legacyHandler: com/community/controller/ getBatchJudgmentWorkFlowTaskId（RoutingController 继承）
+    status: contract-ready
+  - page: routing/routingReport.js
+    newRoute: /routing/day-report
+    action: 按部门取用户列表（报表筛选）
+    kind: data
+    operationId: routing.getUserListByDeptId
+    method: POST
+    path: /vdms/routing/getUserListByDeptId.mvc
+    params:
+      - deptId
+    body: application/x-www-form-urlencoded
+    response: "[{id,realName,userName}]（裸数组，只有这三键）"
+    identity: session
+    readWrite: read
+    legacyCallSite: needs-evidence
+    legacyPath: /routing/getUserListByDeptId.mvc
+    legacyHandler: 新增实现（同构自 com/community/controller/leak/）
+    status: contract-ready
+  - page: routing/routingTask.js
+    newRoute: /routing/task
+    action: 按班组取成员（派工下拉）
+    kind: data
+    operationId: routing.getRoutingManGroupMemberByGroupId
+    method: POST
+    path: /vdms/routing/getRoutingManGroupMemberByGroupId.mvc
+    params:
+      - groupId
+    body: application/x-www-form-urlencoded
+    response: "[{id,realName,userName}]（裸数组，只有这三键）"
+    identity: session
+    readWrite: read
+    legacyCallSite: needs-evidence
+    legacyPath: /routing/getRoutingManGroupMemberByGroupId.mvc
+    legacyHandler: 新增实现（同构自 com/community/controller/leak/）
+    status: contract-ready
+    note: 巡检派工实际走 getRoutingMans（稽查班第一组，无 groupId 入参）；本条留作按班组选人的备用口
+  - page: routing/routingDayReport.jsp
+    newRoute: /routing/day-report
+    action: 巡检日报首屏（按人员+日期取逐日巡检记录与当日事件）
+    kind: data
+    operationId: routing.getRoutingDayReport
+    method: GET
+    path: /vdms/routing/report/day
+    params:
+      - routingMan
+      - date
+    response: "{code,msg,data:{rows:[{routingMan,userName,realName,deptName,phone,routingDate,routingTime,points[]}],events[]}}（本域第 5 种 wire 形态）"
+    identity: session
+    readWrite: read
+    legacyCallSite: needs-evidence
+    legacyHandler: com/community/controller/routing/ go2RoutingDayReport（ModelAndView，无 JSON）
+    status: contract-ready
+    note: 人员下拉复用 verified 的 routing.getRoutingMans / routing.getUserListByDeptId，不需要新接口
+  - page: routing/routingMonthReport.jsp
+    newRoute: /routing/month-report
+    action: 巡检月报首屏（按人员+月份取部门月度计划数/巡检人次与当月事件）
+    kind: data
+    operationId: routing.getRoutingMonthReport
+    method: GET
+    path: /vdms/routing/report/month
+    params:
+      - routingMan
+      - month
+    response: "{code,msg,data:{rows:[{deptName,routingMonth,planCount,taskCount}],events[]}}"
+    identity: session
+    readWrite: read
+    legacyCallSite: needs-evidence
+    legacyHandler: com/community/controller/routing/ go2RoutingMonthReport（ModelAndView，无 JSON）
+    status: contract-ready
+  - page: routing/routinghist.jsp
+    newRoute: /routing/his-track
+    action: 历史巡检轨迹分页列表（A3 净新增 JSON 出口）
+    kind: data
+    operationId: routing.hisTrack
+    method: GET
+    path: /vdms/routing/his-track.mvc
+    params:
+      - dateStart
+      - dateEnd
+      - deptId
+      - routingMan
+      - pageNo
+      - pageSize
+    response: "{code,msg,data:{dataList:[{taskId,planId,code,routingType,routingMan,userName,realName,phone,deptName,planStart,planEnd,taskStart,taskEnd,taskStatus,pointCount}],pageNo,pageSize,total,pages}}"
+    identity: session
+    readWrite: read
+    legacyCallSite: needs-evidence
+    legacyHandler: com/community/controller/routing/ go2RoutingHisTrack（mapper selectRoutingTaskByDatePageList/...Count）
+    status: contract-ready
+    note: |-
+      按 task_start_time 倒序。dateStart/dateEnd 按 task_start_time 过滤（yyyy-MM-dd），routingMan 是**用户 ID 不是姓名**。
+      分页曾 `${pageInfo.pageSize}` 字符串拼接（SQL 注入面）
+  - page: leak/state.jsp
+    newRoute: /leak/query
+    action: 取漏损管线状态点位
+    kind: data
+    operationId: leak.leakstate
+    method: GET
+    path: /vdms/leak/leakstate.mvc
+    params:
+      - leaktime
+      - username
+    response: "[CLStatus]（裸数组，无 code 包络）"
+    identity: session
+    readWrite: read
+    legacyCallSite: needs-evidence
+    legacyPath: /leak/leakstate.mvc
+    legacyHandler: com/community/controller/leak/ getLeakPipeList
+    status: contract-ready
+    note: leaktime 传 yyyy-MM；真库 2016-08 有 7 行，其余月份空数组是真实状态
+  - page: leak/leakPlan.jsp
+    newRoute: /leak/plan
+    action: 按漏损计划主键取详情（编辑回显）
+    kind: data
+    operationId: leak.getLeakPlanDetailByLeakPlanId
+    method: GET
+    path: /vdms/leak/getLeakPlanDetailByLeakPlanId.mvc
+    params:
+      - leakPlanId
+    response: "{LeakPlan 驼峰裸对象}（无包络；含 leakTarget/leakContent/leakArea/leakLine/mapScope）"
+    identity: session
+    readWrite: read
+    legacyCallSite: needs-evidence
+    legacyPath: /leak/getLeakPlanDetailByLeakPlanId.mvc
+    legacyHandler: com/community/controller/leak/ getLeakPlanDetailByLeakPlanId
+    status: contract-ready
+  - page: leak/leakPlan.jsp
+    newRoute: /leak/plan
+    action: 修改漏损计划
+    kind: data
+    operationId: leak.go2UpdateLeakPlan
+    method: POST
+    path: /vdms/leak/go2UpdateLeakPlan.mvc
+    params:
+      - leakPlanId
+      - planMan
+      - planMonth
+      - planBeginTimeString
+      - planEndTimeString
+      - leakArea
+      - leakLine
+      - mapScope
+      - leakTarget
+      - leakContent
+    body: application/x-www-form-urlencoded
+    response: text/plain：修改成功 | 修改失败
+    identity: session
+    readWrite: write
+    legacyCallSite: needs-evidence
+    legacyPath: /leak/go2UpdateLeakPlan.mvc
+    legacyHandler: com/community/controller/leak/ go2UpdateLeakPlan
+    status: contract-ready
+    note: |-
+      纯文本就是结果本身，按 expect:"text" 取串再判"修改成功"，不能走默认解析（会判成 parse 失败）。
+      参数就是 $('#addLeakPlabForm').serialize 的结果（leakPlan.js:144），逐项核对表单域
+  - page: leak/leakPlan.jsp
+    newRoute: /leak/plan
+    action: 新增漏损计划
+    kind: data
+    operationId: leak.go2AddLeakPlan
+    method: POST
+    path: /vdms/leak/go2AddLeakPlan.mvc
+    params:
+      - 整张 addLeakPlabForm 序列化
+    body: application/x-www-form-urlencoded
+    response: "{result:success|fail,message}（0.1.0-bpm1 起业务表写真 + 引擎推进）"
+    identity: session
+    readWrite: write
+    legacyCallSite: needs-evidence
+    legacyPath: /leak/go2AddLeakPlan.mvc
+    status: contract-ready
+  - page: leak/leakPlan.jsp
+    newRoute: /leak/plan
+    action: 提交漏损计划进入审批
+    kind: data
+    operationId: leak.go2SubmitLeakPlan
+    method: POST
+    path: /vdms/leak/go2SubmitLeakPlan.mvc
+    params:
+      - leakPlanIdTaskIdJson
+    body: application/x-www-form-urlencoded
+    response: "{result:success|fail,message}（0.1.0-bpm1 起业务表写真 + 引擎推进）"
+    identity: session
+    readWrite: write
+    legacyCallSite: needs-evidence
+    legacyPath: /leak/go2SubmitLeakPlan.mvc
+    legacyHandler: com/community/controller/leak/ go2SubmitLeakPlan
+    status: contract-ready
+    note: 起真写并推流程；失败时按 message 显示原因，不是接口故障
+  - page: leak/leakPlan.jsp
+    newRoute: /leak/plan
+    action: 删除漏损计划
+    kind: data
+    operationId: leak.go2deleteLeakPlan
+    method: POST
+    path: /vdms/leak/go2deleteLeakPlan.mvc
+    params:
+      - leakPlanIdTaskIdJson
+    body: application/x-www-form-urlencoded
+    response: "{result:success|fail,message}（0.1.0-bpm1 起业务表写真 + 引擎推进）"
+    identity: session
+    readWrite: write
+    legacyCallSite: needs-evidence
+    legacyPath: /leak/go2deleteLeakPlan.mvc
+    legacyHandler: com/community/controller/leak/ go2deleteLeakPlan
+    status: contract-ready
+  - page: leak/leakPlan.jsp
+    newRoute: /leak/plan
+    action: 由漏损计划生成漏损任务单
+    kind: data
+    operationId: leak.go2generateLeakTask
+    method: POST
+    path: /vdms/leak/go2generateLeakTask.mvc
+    params:
+      - leakPlanId
+      - taskId
+    body: application/x-www-form-urlencoded
+    response: "{result:success|fail,message}（0.1.0-bpm1 起业务表写真 + 引擎推进）"
+    identity: session
+    readWrite: write
+    legacyCallSite: needs-evidence
+    legacyPath: /leak/go2generateLeakTask.mvc
+    legacyHandler: com/community/controller/leak/ go2generateLeakTask
+    status: contract-ready
+  - page: leak/leakApprove.jsp
+    newRoute: /leak/approve
+    action: 判定当前用户的流程节点（单节点）
+    kind: data
+    operationId: leak.getJudgmentWorkFlowTaskId
+    method: POST
+    path: /vdms/leak/getJudgmentWorkFlowTaskId.mvc
+    params:
+      - taskId
+    body: application/x-www-form-urlencoded
+    response: text/plain：1（有节点）| -1（无）
+    identity: session
+    readWrite: read
+    legacyCallSite: needs-evidence
+    legacyPath: /leak/getJudgmentWorkFlowTaskId.mvc
+    legacyHandler: com/community/controller/ getJudgmentWorkFlowTaskId（LeakController 继承）
+    status: contract-ready
+    note: |-
+      映射声明在 BaseController 无类级前缀，按子类各暴露一次（/equip/、/leak/ 两条路径同一实现）。
+      工单 §2 要求后端合并为单一接口，我方只登记一条消费。"-1" 是正常业务答案，按 expect:"text" 取串比较
+  - page: leak/leakApprove.jsp
+    newRoute: /leak/approve
+    action: 判定当前用户的流程节点（批量）
+    kind: data
+    operationId: leak.getBatchJudgmentWorkFlowTaskId
+    method: POST
+    path: /vdms/leak/getBatchJudgmentWorkFlowTaskId.mvc
+    params:
+      - taskIdsStr
+    body: application/x-www-form-urlencoded
+    response: text/plain：1 | -1（任一缺失即 -1，短路语义保留）
+    identity: session
+    readWrite: read
+    legacyCallSite: needs-evidence
+    legacyPath: /leak/getBatchJudgmentWorkFlowTaskId.mvc
+    legacyHandler: com/community/controller/ getBatchJudgmentWorkFlowTaskId（LeakController 继承）
+    status: contract-ready
+  - page: leak/leakApprove.jsp
+    newRoute: /leak/approve
+    action: 审批漏损计划
+    kind: data
+    operationId: leak.go2ApprovalLeakPlan
+    method: POST
+    path: /vdms/leak/go2ApprovalLeakPlan.mvc
+    params:
+      - leakPlanIdTaskIdJson
+      - isSubmit
+      - approveReason
+    body: application/x-www-form-urlencoded
+    response: "{result:success|fail,message}（0.1.0-bpm1 起业务表写真 + 引擎推进）"
+    identity: session
+    readWrite: write
+    legacyCallSite: needs-evidence
+    legacyPath: /leak/go2ApprovalLeakPlan.mvc
+    legacyHandler: com/community/controller/leak/ go2ApprovalLeakPlan
+    status: contract-ready
+    note: 方法名 go2* 但实际是 POST 数据接口（内部 getWriter 输出 JSON 后 return null），按名分类会错
+  - page: leak/leakTask.jsp
+    newRoute: /leak/task
+    action: 漏损任务派工到人
+    kind: data
+    operationId: leak.go2LeakTaskAllot
+    method: POST
+    path: /vdms/leak/go2LeakTaskAllot.mvc
+    params:
+      - leakPlanIdleakTaskIdGzlTaskIdJson
+      - leakManId
+    body: application/x-www-form-urlencoded
+    response: "{result:success|fail,message}（0.1.0-bpm1 起业务表写真 + 引擎推进）"
+    identity: session
+    readWrite: write
+    legacyCallSite: needs-evidence
+    legacyPath: /leak/go2LeakTaskAllot.mvc
+    legacyHandler: com/community/controller/leak/ go2LeakTaskAllot
+    status: contract-ready
+  - page: leak/leakTask.jsp
+    newRoute: /leak/task
+    action: 按班组取成员（派工下拉）
+    kind: data
+    operationId: leak.getLeakManGroupMemberByGroupId
+    method: POST
+    path: /vdms/leak/getLeakManGroupMemberByGroupId.mvc
+    params:
+      - groupId
+    body: application/x-www-form-urlencoded
+    response: "[{id,realName,userName}]（裸数组，只有这三键）"
+    identity: session
+    readWrite: read
+    legacyCallSite: needs-evidence
+    legacyPath: /leak/getLeakManGroupMemberByGroupId.mvc
+    legacyHandler: com/community/controller/leak/ getLeakManGroupMemberByGroupId
+    status: contract-ready
+  - page: leak/leakReport.js
+    newRoute: /leak/report
+    action: 按部门取用户列表（报表筛选）
+    kind: data
+    operationId: leak.getUserListByDeptId
+    method: POST
+    path: /vdms/leak/getUserListByDeptId.mvc
+    params:
+      - deptId
+    body: application/x-www-form-urlencoded
+    response: "[{id,realName,userName}]（裸数组，只有这三键）"
+    identity: session
+    readWrite: read
+    legacyCallSite: needs-evidence
+    legacyPath: /leak/getUserListByDeptId.mvc
+    legacyHandler: com/community/controller/leak/ getUserListByDeptId
+    status: contract-ready
+  - page: leak/leakReport.jsp
+    newRoute: /leak/report
+    action: 测漏上报列表（A1 净新增 JSON 出口，替代服务端渲染）
+    kind: data
+    operationId: leak.report
+    method: GET
+    path: /vdms/leak/report.mvc
+    params:
+      - deptId
+      - userId
+      - planMonth
+      - pageNo
+      - pageSize
+    response: "{code,msg,data:{dataList:[{userId,userName,realName,mobile,deptName,planMonth,totalTasks,finishedTasks,unfinishedTasks,planFinishRate,lineSummary:{total,finished,unfinished},lines:[{lineName,donePoints,undonePoints}]}],pageNo,pageSize,total,pages}}"
+    identity: session
+    readWrite: read
+    legacyCallSite: needs-evidence
+    legacyHandler: com/community/controller/leak/ go2LeakReport（只 return 视图名，无 JSON 出口）
+    status: contract-ready
+    note: |-
+      别当明细表用；要任务明细走 B3 名册/任务口。按 planMonth 倒序。
+      ⚠️ `planMonth` 库里是 smallint 的 **1..12 月份序号，不是 yyyyMM**（前端按 1..12 传，用月份选择器不选年月）。
+      三个入参各自独立可选，不传=该条件不参与（不是全量也不是空表）。
+      参数非法回 code:1 + msg、无数据回空数组 + total:0 + pages:0（HTTP 200，不报 404 也不抛 500）
+  - page: leak/test.jsp
+    newRoute: /leak/task
+    action: 取移动端漏损任务（测试页）
+    kind: data
+    operationId: leak.go2LeakMobileTask
+    method: POST
+    path: /vdms/leak/go2LeakMobileTask.mvc
+    params:
+      - operating
+      - leakTaskId
+      - leakPlanId
+      - taskId
+      - taskStatus
+      - finishRatie
+      - notFinishRatie
+    body: application/x-www-form-urlencoded
+    response: "{result,message}（submit 真写；finish 挂起）"
+    identity: session
+    readWrite: write
+    legacyCallSite: needs-evidence
+    legacyPath: /leak/go2LeakMobileTask.mvc
+    legacyHandler: com/community/controller/leak/ go2LeakMobileTask
+    status: contract-ready
+  - page: equip/state.jsp
+    newRoute: /equip/state
+    action: 取设备管线状态点位
+    kind: data
+    operationId: equip.equipstate
+    method: GET
+    path: /vdms/equip/equipstate.mvc
+    params:
+      - equiptime
+      - username
+    response: "[EQStatus]（裸数组，无 code 包络）"
+    identity: session
+    readWrite: read
+    legacyCallSite: needs-evidence
+    legacyPath: /equip/equipstate.mvc
+    legacyHandler: com/community/controller/equip/ getEquipPipeList
+    status: contract-ready
+  - page: equip/equipPlan.jsp
+    newRoute: /equip/plan
+    action: 按设备计划主键取详情（编辑回显）
+    kind: data
+    operationId: equip.getEquipPlanDetailByEquipPlanId
+    method: GET
+    path: /vdms/equip/getEquipPlanDetailByEquipPlanId.mvc
+    params:
+      - equipPlanId
+    response: "{EquipPlan 驼峰裸对象}（equipContent/equipCount/equipArea/equipLine/mapScope，没有 equipTarget）"
+    identity: session
+    readWrite: read
+    legacyCallSite: needs-evidence
+    legacyPath: /equip/getEquipPlanDetailByEquipPlanId.mvc
+    legacyHandler: com/community/controller/equip/ getEquipPlanDetailByEquipPlanId
+    status: contract-ready
+    note: 别照抄 leak 的字段（后端回复 §12.2-1：equipplan 无 Leak_Target，有 Equip_Count 与 map_Scope）
+  - page: equip/equipPlan.js
+    newRoute: /equip/plan
+    action: 修改设备计划
+    kind: data
+    operationId: equip.go2UpdateEquipPlan
+    method: POST
+    path: /vdms/equip/go2UpdateEquipPlan.mvc
+    params:
+      - equipPlanId
+      - planMan
+      - planMonth
+      - planBeginTimeString
+      - planEndTimeString
+      - equipContent
+      - equipArea
+      - equipLine
+      - mapScope
+      - equipCount
+    body: application/x-www-form-urlencoded
+    response: text/plain：修改成功 | 修改失败
+    identity: session
+    readWrite: write
+    legacyCallSite: needs-evidence
+    legacyPath: /equip/go2UpdateEquipPlan.mvc
+    legacyHandler: com/community/controller/equip/ go2UpdateEquipPlan
+    status: contract-ready
+    note: |-
+      契约 requestBody 现在写的是 leakTarget/leakContent/leakArea/leakLine/dealCondition——那是从 leak 派生时漏改的，
+      而且两边都少了 planMan（后端回复 §12.2-1 已确认 equipplan 有 Equip_Count 与 map_Scope、没有 Leak_Target）；
+      已回后端定点修正。
+      纯文本是结果本身，按 expect:"text" 取串判"修改成功"
+  - page: equip/equipPlan.jsp
+    newRoute: /equip/plan
+    action: 新增设备计划
+    kind: data
+    operationId: equip.go2AddEquipPlan
+    method: POST
+    path: /vdms/equip/go2AddEquipPlan.mvc
+    params:
+      - 整张 equipPlanFormId 序列化
+    body: application/x-www-form-urlencoded
+    response: "{result:success|fail,message}（0.1.0-bpm1 起业务表写真 + 引擎推进）"
+    identity: session
+    readWrite: write
+    legacyCallSite: needs-evidence
+    legacyPath: /equip/go2AddEquipPlan.mvc
+    status: contract-ready
+  - page: equip/equipPlan.js
+    newRoute: /equip/plan
+    action: 删除设备计划
+    kind: data
+    operationId: equip.go2deleteEquipPlan
+    method: POST
+    path: /vdms/equip/go2deleteEquipPlan.mvc
+    params:
+      - equipPlanIdTaskIdJson
+    body: application/x-www-form-urlencoded
+    response: "{result:success|fail,message}（0.1.0-bpm1 起业务表写真 + 引擎推进）"
+    identity: session
+    readWrite: write
+    legacyCallSite: needs-evidence
+    legacyPath: /equip/go2deleteEquipPlan.mvc
+    legacyHandler: com/community/controller/equip/ go2deleteEquipPlan
+    status: contract-ready
+  - page: equip/equipPlan.js
+    newRoute: /equip/plan
+    action: 提交设备计划进入审批
+    kind: data
+    operationId: equip.go2SubmitEquipPlan
+    method: POST
+    path: /vdms/equip/go2SubmitEquipPlan.mvc
+    params:
+      - equipPlanIdTaskIdJson
+    body: application/x-www-form-urlencoded
+    response: "{result:success|fail,message}（0.1.0-bpm1 起业务表写真 + 引擎推进）"
+    identity: session
+    readWrite: write
+    legacyCallSite: needs-evidence
+    legacyPath: /equip/go2SubmitEquipPlan.mvc
+    legacyHandler: com/community/controller/equip/ go2SubmitEquipPlan
+    status: contract-ready
+  - page: equip/equipPlan.js
+    newRoute: /equip/plan
+    action: 判定当前用户的流程节点（单节点）
+    kind: data
+    operationId: equip.getJudgmentWorkFlowTaskId
+    method: POST
+    path: /vdms/equip/getJudgmentWorkFlowTaskId.mvc
+    params:
+      - taskId
+    body: application/x-www-form-urlencoded
+    response: text/plain：1（有节点）| -1（无）
+    identity: session
+    readWrite: read
+    legacyCallSite: needs-evidence
+    legacyPath: /equip/getJudgmentWorkFlowTaskId.mvc
+    legacyHandler: com/community/controller/ getJudgmentWorkFlowTaskId（EquipController 继承）
+    status: contract-ready
+  - page: equip/equipApprove.jsp
+    newRoute: /equip/approve
+    action: 判定当前用户的流程节点（批量）
+    kind: data
+    operationId: equip.getBatchJudgmentWorkFlowTaskId
+    method: POST
+    path: /vdms/equip/getBatchJudgmentWorkFlowTaskId.mvc
+    params:
+      - taskIdsStr
+    body: application/x-www-form-urlencoded
+    response: text/plain：1 | -1（任一缺失即 -1）
+    identity: session
+    readWrite: read
+    legacyCallSite: needs-evidence
+    legacyPath: /equip/getBatchJudgmentWorkFlowTaskId.mvc
+    legacyHandler: com/community/controller/ getBatchJudgmentWorkFlowTaskId（EquipController 继承）
+    status: contract-ready
+  - page: equip/equipApprove.jsp
+    newRoute: /equip/approve
+    action: 审批设备计划
+    kind: data
+    operationId: equip.go2ApprovalEquipPlan
+    method: POST
+    path: /vdms/equip/go2ApprovalEquipPlan.mvc
+    params:
+      - equipPlanIdTaskIdJson
+      - isSubmit
+      - approveReason
+    body: application/x-www-form-urlencoded
+    response: "{result:success|fail,message}（0.1.0-bpm1 起业务表写真 + 引擎推进）"
+    identity: session
+    readWrite: write
+    legacyCallSite: needs-evidence
+    legacyPath: /equip/go2ApprovalEquipPlan.mvc
+    legacyHandler: com/community/controller/equip/ go2ApprovalEquipPlan
+    status: contract-ready
+    note: 方法名 go2* 但实际是 POST 数据接口（内部 getWriter 输出 JSON 后 return null），按名分类会错
+  - page: equip/equipPlan.js
+    newRoute: /equip/plan
+    action: 由设备计划生成任务单
+    kind: data
+    operationId: equip.go2generateEquipTask
+    method: POST
+    path: /vdms/equip/go2generateEquipTask.mvc
+    params:
+      - equipPlanId
+      - taskId
+    body: application/x-www-form-urlencoded
+    response: "{result:success|fail,message}（0.1.0-bpm1 起业务表写真 + 引擎推进）"
+    identity: session
+    readWrite: write
+    legacyCallSite: needs-evidence
+    legacyPath: /equip/go2generateEquipTask.mvc
+    legacyHandler: com/community/controller/equip/ go2generateEquipTask
+    status: contract-ready
+  - page: equip/equipTask.js
+    newRoute: /equip/task
+    action: 设备任务派工到人
+    kind: data
+    operationId: equip.go2EquipTaskAllot
+    method: POST
+    path: /vdms/equip/go2EquipTaskAllot.mvc
+    params:
+      - equipPlanIdEquipTaskIdGzlTaskIdJson
+      - equipManId
+    body: application/x-www-form-urlencoded
+    response: "{result:success|fail,message}（0.1.0-bpm1 起业务表写真 + 引擎推进）"
+    identity: session
+    readWrite: write
+    legacyCallSite: needs-evidence
+    legacyPath: /equip/go2EquipTaskAllot.mvc
+    legacyHandler: com/community/controller/equip/ go2EquipTaskAllot
+    status: contract-ready
+  - page: equip/equipTask.js
+    newRoute: /equip/task
+    action: 按班组取成员（派工下拉）
+    kind: data
+    operationId: equip.getEquipManGroupMemberByGroupId
+    method: POST
+    path: /vdms/equip/getEquipManGroupMemberByGroupId.mvc
+    params:
+      - groupId
+    body: application/x-www-form-urlencoded
+    response: "[{id,realName,userName}]（裸数组，只有这三键）"
+    identity: session
+    readWrite: read
+    legacyCallSite: needs-evidence
+    legacyPath: /equip/getEquipManGroupMemberByGroupId.mvc
+    legacyHandler: com/community/controller/equip/ getEquipManGroupMemberByGroupId
+    status: contract-ready
+  - page: equip/equipReport.js
+    newRoute: /equip/report
+    action: 按部门取用户列表（报表筛选）
+    kind: data
+    operationId: equip.getUserListByDeptId
+    method: POST
+    path: /vdms/equip/getUserListByDeptId.mvc
+    params:
+      - deptId
+    body: application/x-www-form-urlencoded
+    response: "[{id,realName,userName}]（裸数组，只有这三键）"
+    identity: session
+    readWrite: read
+    legacyCallSite: needs-evidence
+    legacyPath: /equip/getUserListByDeptId.mvc
+    legacyHandler: com/community/controller/equip/ getUserListByDeptId
+    status: contract-ready
+  - page: equip/equipReport.jsp
+    newRoute: /equip/report
+    action: 设施维护上报列表（A2 净新增 JSON 出口，替代服务端渲染）
+    kind: data
+    operationId: equip.report
+    method: GET
+    path: /vdms/equip/report.mvc
+    params:
+      - deptId
+      - userId
+      - planMonth
+      - pageNo
+      - pageSize
+    response: "{code,msg,data:{dataList:[{userId,userName,realName,mobile,deptName,planMonth,totalTasks,finishedTasks,unfinishedTasks,planFinishRate,lineSummary:{total,finished,unfinished},lines:[{lineName,donePoints,undonePoints}]}],pageNo,pageSize,total,pages}}"
+    identity: session
+    readWrite: read
+    legacyCallSite: needs-evidence
+    legacyHandler: com/community/controller/equip/ go2EquipReport（只 return 视图名，无 JSON 出口）
+    status: contract-ready
+    note: |-
+      planFinishRate 双信号：equiptask.Task_Status 27 行全空而 finish_Time 7 行非空）。
+      两处与 A1 不同：`lines[].donePoints` 语义是**已维护**点（A1 是已检测）
+  - page: 移动端（新页发起）
+    newRoute: /equip/task
+    action: 取移动端设备任务并提交执行结果
+    kind: data
+    operationId: equip.go2EquipMobileTask
+    method: POST
+    path: /vdms/equip/go2EquipMobileTask.mvc
+    params:
+      - operating
+      - equipTaskId
+      - equipPlanId
+      - taskId
+      - taskStatus
+      - finishRatie
+      - notFinishRatie
+    body: application/x-www-form-urlencoded
+    response: "{result,message}（submit 真写；finish 挂起）"
+    identity: session
+    readWrite: write
+    legacyCallSite: needs-evidence
+    legacyPath: /equip/go2EquipMobileTask.mvc
+    status: contract-ready
+  - page: dispatch/waitEvent.js
+    newRoute: /dispatch/index
+    action: 事件立案（执行立案）
+    kind: data
+    operationId: dispatch.event.doRegEvent
+    method: POST
+    path: /vdms/event/doRegEvent
+    params:
+      - eventIdString
+      - eventLevel
+      - eventReason
+      - limitTime
+      - sendType
+    body: application/x-www-form-urlencoded
+    response: 纯文本 success / error（不是 JSON）
+    identity: session
+    readWrite: write
+    legacyCallSite: needs-evidence
+    legacyHandler: com/community/controller/dispatch/ doRegEvent
+    status: contract-ready
+  - page: dispatch/waitEvent.js
+    newRoute: /dispatch/index
+    action: 事件不予立案
+    kind: data
+    operationId: dispatch.event.doNotRegEvent
+    method: POST
+    path: /vdms/event/doNotRegEvent
+    params:
+      - eventIdString
+      - eventLevel
+      - eventReason
+      - limitTime
+      - sendType
+    body: application/x-www-form-urlencoded
+    response: 纯文本 success / error
+    identity: session
+    readWrite: write
+    legacyCallSite: needs-evidence
+    legacyHandler: com/community/controller/dispatch/ doNotRegEvent
+    status: contract-ready
+    note: 与立案同构，Is_Reg=-1（EnumEventRegState.NO_REG）
+  - page: dispatch/waitEvent.jsp（地图选点弹窗）
+    newRoute: /dispatch/index
+    action: 回填事件坐标
+    kind: data
+    operationId: dispatch.event.locationEventAddr
+    method: POST
+    path: /vdms/event/locationEventAddr
+    params:
+      - eventId
+      - x
+      - y
+    body: application/x-www-form-urlencoded
+    response: "{result:success|fail,message}（老 wire 是直写 JSON 文本）"
+    identity: session
+    readWrite: write
+    legacyCallSite: needs-evidence
+    status: contract-ready
+    note: 三个参数任一为空 → {"result":"fail","message":"参数有误"}；更新 0 行回"操作失败"
+  - page: dispatch/water/page1.jsp（巡检终端上报）
+    newRoute: /dispatch/index
+    action: 上报事件（移动端）
+    kind: data
+    operationId: dispatch.event.reportEvent
+    method: POST
+    path: /vdms/event/reportEvent
+    params:
+      - eventDes
+      - eventAddr
+      - eventAddrX
+      - eventAddrY
+      - batchNum
+      - userId
+      - fileNames
+    body: application/x-www-form-urlencoded
+    response: "{result,message}"
+    identity: body-userId
+    readWrite: write
+    legacyCallSite: needs-evidence
+    status: contract-ready
+    note: |-
+      Source_ID 固定 "4"（EnumEventSource.ROUTING）、Is_Reg=0 待立案。
+      本接口只写附件元数据（attachment 表），不搬文件字节——文件本体归 file-service（8189 未开工）。
+      identity 是 body-userId：操作人从表单里取，不靠 token，前端别当成"会自动带上当前用户"
+  - page: dispatch/alarmInfo.jsp
+    newRoute: /dispatch/index
+    action: 勾选报警生成事件
+    kind: data
+    operationId: dispatch.alarm.makeEvent
+    method: POST
+    path: /vdms/alarmInfo/makeEvent
+    params:
+      - selectedId
+    body: application/x-www-form-urlencoded
+    response: "{result,message}"
+    identity: token-sub
+    readWrite: write
+    legacyCallSite: needs-evidence
+    status: contract-ready
+    note: identity 从 token 的 sub 取（契约口径），与 reportEvent 的 body-userId 不同，别混用
+  - page: dispatch/alarmInfo.jsp
+    newRoute: /dispatch/index
+    action: 报警归档
+    kind: data
+    operationId: dispatch.alarm.doFile
+    method: POST
+    path: /vdms/alarmInfo/doFile
+    params:
+      - selectedId
+    body: application/x-www-form-urlencoded
+    response: "{result,message}"
+    identity: session
+    readWrite: write
+    legacyCallSite: needs-evidence
+    status: contract-ready
+  - page: dispatch/repairMonthReport.jsp + waterSupplyMonthReport.jsp
+    newRoute: /dispatch/repair-month-report
+    action: 月报人员下拉
+    kind: data
+    operationId: dispatch.report.users
+    method: GET
+    path: /vdms/dispatchReport/report/users
+    params: []
+    response: 裸数组，key 是大写 ID / REALNAME
+    identity: session
+    readWrite: read
+    legacyCallSite: needs-evidence
+    status: contract-ready
+    note: |-
+      前端按 query 版本化代替（不要在参数里塞未声明字段，会被 live:check 的必填校验拒掉）。
+      key 大写是 SQL 原样输出，归一化要在页面侧做，别指望后端改列名
+  - page: dispatch/repairMonthReport.jsp
+    newRoute: /dispatch/repair-month-report
+    action: 抢修月报数据
+    kind: data
+    operationId: dispatch.report.repairInfo
+    method: GET
+    path: /vdms/dispatchReport/report/repair/info
+    params:
+      - startTime
+      - endTime
+      - userId
+      - userName
+    response: 裸对象，key 就是 xls 模板占位符
+    identity: session
+    readWrite: read
+    legacyCallSite: needs-evidence
+    status: contract-ready
+    note: |-
+      同一 token 对 report/users、repair/info、stopWater/info 各发 GET 与 POST，六次全 HTTP 200 且字节数一致
+      （1670 / 423 / 481）。前端仍按契约声明的 GET 走；差异与「写接口在 GET 上也会执行」的观察一并写进共享回信 §21。
+      后端已把 SQL Server 方言 datediff(HH,...) 改写为 MySQL TIMESTAMPDIFF，口径按契约为准。
+      前端不写判空分支。材质/管径按 FIND_IN_SET「含有」计数，一单多材质会在多桶各计一次。
+      交付单称「抢修 28 键」与「新增 countByMaterial* 规范拼写」两条与契约不符（规范拼写只在说明文字里）
+  - page: dispatch/repairMonthReport.jsp
+    newRoute: /dispatch/repair-month-report
+    action: 导出抢修月报 xls
+    kind: data
+    operationId: dispatch.report.repairDownload
+    method: GET
+    path: /vdms/dispatchReport/report/repair/download
+    params:
+      - startTime
+      - endTime
+      - userId
+    response: 二进制 application/vnd.ms-excel（OLE2 复合文档），文件名走 RFC 5987 filename*
+    identity: session
+    readWrite: read
+    legacyCallSite: needs-evidence
+    status: contract-ready
+    note: 401/HTML 登录页/200 空体分别归类，文件名按 RFC 5987 解析，不把登录页存成文件
+  - page: dispatch/waterSupplyMonthReport.jsp
+    newRoute: /dispatch/water-supply-month-report
+    action: 停水（供水）月报数据
+    kind: data
+    operationId: dispatch.report.stopWaterInfo
+    method: GET
+    path: /vdms/dispatchReport/report/stopWater/info
+    params:
+      - startTime
+      - endTime
+      - userId
+      - userName
+    response: 裸对象
+    identity: session
+    readWrite: read
+    legacyCallSite: needs-evidence
+    status: contract-ready
+  - page: dispatch/waterSupplyMonthReport.jsp
+    newRoute: /dispatch/water-supply-month-report
+    action: 导出停水月报 xls
+    kind: data
+    operationId: dispatch.report.stopWaterDownload
+    method: GET
+    path: /vdms/dispatchReport/report/stopWater/download
+    params:
+      - startTime
+      - endTime
+      - userId
+    response: 二进制 application/vnd.ms-excel，模板 templateTS.xls
+    identity: session
+    readWrite: read
+    legacyCallSite: needs-evidence
+    status: contract-ready
+  - page: dispatch/alreadyEvent.jsp
+    newRoute: /dispatch/index
+    action: 由已受理事件生成设备维修任务单
+    kind: data
+    operationId: workEquip.makeEquipTask
+    method: POST
+    path: /vdms/workEquip/makeEquipTask
+    params:
+      - eventId
+      - formtype
+      - parentFormId
+      - userId
+    response: "{result,message,nextTaskId?}"
+    identity: session
+    readWrite: write
+    legacyHandler: com/community/controller/dispatch/ makeEquipTask
+    legacyPath: /workEquip/makeEquipTask.mvc
+    legacyCallSite: needs-evidence
+    status: contract-ready
+  - page: dispatch/equip/page1.jsp
+    newRoute: /equip/task
+    action: 领取设备维修任务
+    kind: data
+    operationId: workEquip.acceptEquipTask
+    method: POST
+    path: /vdms/workEquip/acceptEquipTask
+    params:
+      - id
+      - taskId
+      - userId
+    response: "{result,message,nextTaskId?}"
+    identity: session
+    readWrite: write
+    legacyHandler: com/community/controller/dispatch/ acceptEquipTask
+    legacyPath: /workEquip/acceptEquipTask.mvc
+    legacyCallSite: needs-evidence
+    status: contract-ready
+  - page: dispatch/equip/page1.jsp
+    newRoute: /equip/task
+    action: 退回设备维修任务
+    kind: data
+    operationId: workEquip.refuseEquipTask
+    method: POST
+    path: /vdms/workEquip/refuseEquipTask
+    params:
+      - id
+      - taskId
+      - userId
+    response: "{result,message,nextTaskId?}"
+    identity: session
+    readWrite: write
+    legacyHandler: com/community/controller/dispatch/ refuseEquipTask
+    legacyPath: /workEquip/refuseEquipTask.mvc
+    legacyCallSite: needs-evidence
+    status: contract-ready
+  - page: dispatch/equip/page1.jsp
+    newRoute: /equip/task
+    action: 移动端提交设备维修任务（只改库）
+    kind: data
+    operationId: workEquip.submitEquipMobile
+    method: POST
+    path: /vdms/workEquip/submitEquipMobile
+    params:
+      - id
+      - fileNames
+      - userId
+    response: "{result:success}"
+    identity: session
+    readWrite: write
+    legacyHandler: com/community/controller/dispatch/ submitEquipMobile
+    legacyPath: /workEquip/submitEquipMobile.mvc
+    legacyCallSite: needs-evidence
+    status: contract-ready
+  - page: dispatch/equip/page1.jsp
+    newRoute: /equip/task
+    action: 移动端完结设备维修任务
+    kind: data
+    operationId: workEquip.finishEquipMobile
+    method: POST
+    path: /vdms/workEquip/finishEquipMobile
+    params:
+      - id
+      - taskId
+      - userId
+    response: "{result,message,nextTaskId?}"
+    identity: session
+    readWrite: write
+    legacyHandler: com/community/controller/dispatch/ finishEquipMobile
+    legacyPath: /workEquip/finishEquipMobile.mvc
+    legacyCallSite: needs-evidence
+    status: contract-ready
+    note: 与 finishEquipTask 是两套并存的完结实现（桌面/移动），流程变量写入不同。 切割时必须由后端指明唯一写入口，我方不再两条都调
+  - page: dispatch/workEquip.js
+    newRoute: /equip/task
+    action: 桌面端完结设备维修任务
+    kind: data
+    operationId: workEquip.finishEquipTask
+    method: POST
+    path: /vdms/workEquip/finishEquipTask
+    params:
+      - id
+      - taskId
+      - userId
+    response: "{result,message,nextTaskId?}"
+    identity: session
+    readWrite: write
+    legacyHandler: com/community/controller/dispatch/ finishEquipTask
+    legacyPath: /workEquip/finishEquipTask.mvc
+    legacyCallSite: needs-evidence
+    status: contract-ready
+  - page: dispatch/alreadyEvent.jsp
+    newRoute: /dispatch/index
+    action: 由已受理事件生成漏损任务单
+    kind: data
+    operationId: workLeak.makeLeakTask
+    method: POST
+    path: /vdms/workLeak/makeLeakTask
+    params:
+      - eventId
+      - formtype
+      - parentFormId
+      - userId
+    response: "{result,message,nextTaskId?}"
+    identity: session
+    readWrite: write
+    legacyHandler: com/community/controller/dispatch/ makeLeakTask
+    legacyPath: /workLeak/makeLeakTask.mvc
+    legacyCallSite: needs-evidence
+    status: contract-ready
+  - page: dispatch/leak/page1.jsp
+    newRoute: /leak/task
+    action: 领取漏损任务
+    kind: data
+    operationId: workLeak.acceptLeakTask
+    method: POST
+    path: /vdms/workLeak/acceptLeakTask
+    params:
+      - id
+      - taskId
+      - userId
+    response: "{result,message,nextTaskId?}"
+    identity: session
+    readWrite: write
+    legacyHandler: com/community/controller/dispatch/ acceptLeakTask
+    legacyPath: /workLeak/acceptLeakTask.mvc
+    legacyCallSite: needs-evidence
+    status: contract-ready
+  - page: dispatch/leak/page1.jsp
+    newRoute: /leak/task
+    action: 退回漏损任务
+    kind: data
+    operationId: workLeak.refuseLeakTask
+    method: POST
+    path: /vdms/workLeak/refuseLeakTask
+    params:
+      - id
+      - taskId
+      - userId
+    response: "{result,message,nextTaskId?}"
+    identity: session
+    readWrite: write
+    legacyHandler: com/community/controller/dispatch/ refuseLeakTask
+    legacyPath: /workLeak/refuseLeakTask.mvc
+    legacyCallSite: needs-evidence
+    status: contract-ready
+  - page: dispatch/leak/page1.jsp
+    newRoute: /leak/task
+    action: 移动端提交漏损任务（只改库）
+    kind: data
+    operationId: workLeak.submitLeakMobile
+    method: POST
+    path: /vdms/workLeak/submitLeakMobile
+    params:
+      - id
+      - fileNames
+      - userId
+    response: "{result:success}"
+    identity: session
+    readWrite: write
+    legacyHandler: com/community/controller/dispatch/ submitLeakMobile
+    legacyPath: /workLeak/submitLeakMobile.mvc
+    legacyCallSite: needs-evidence
+    status: contract-ready
+  - page: dispatch/leak/page1.jsp
+    newRoute: /leak/task
+    action: 移动端完结漏损任务
+    kind: data
+    operationId: workLeak.finishLeakMobile
+    method: POST
+    path: /vdms/workLeak/finishLeakMobile
+    params:
+      - id
+      - taskId
+      - userId
+    response: "{result,message,nextTaskId?}"
+    identity: session
+    readWrite: write
+    legacyHandler: com/community/controller/dispatch/ finishLeakMobile
+    legacyPath: /workLeak/finishLeakMobile.mvc
+    legacyCallSite: needs-evidence
+    status: contract-ready
+    note: 状态置 4 + Finish_Time，并回写 Event.Finish_Time，然后推流程。与桌面端 finishTask 是并存的两套完结实现，别互相替代
+  - page: dispatch/workLeak.js
+    newRoute: /leak/task
+    action: 桌面端完结漏损任务
+    kind: data
+    operationId: workLeak.finishLeakTask
+    method: POST
+    path: /vdms/workLeak/finishLeakTask
+    params:
+      - id
+      - taskId
+      - userId
+    response: "{result,message,nextTaskId?}"
+    identity: session
+    readWrite: write
+    legacyHandler: com/community/controller/dispatch/ finishLeakTask
+    legacyPath: /workLeak/finishLeakTask.mvc
+    legacyCallSite: needs-evidence
+    status: contract-ready
+  - page: dispatch/alreadyEvent.jsp
+    newRoute: /dispatch/index
+    action: 由已受理事件生成定位任务单
+    kind: data
+    operationId: workLocation.makeLocationTask
+    method: POST
+    path: /vdms/workLocation/makeLocationTask
+    params:
+      - eventId
+      - formtype
+      - parentFormId
+      - userId
+    response: "{result,message,nextTaskId?}"
+    identity: session
+    readWrite: write
+    legacyHandler: com/community/controller/dispatch/ makeLocationTask
+    legacyPath: /workLocation/makeLocationTask.mvc
+    legacyCallSite: needs-evidence
+    status: contract-ready
+  - page: dispatch/location/page1.jsp
+    newRoute: /routing/task
+    action: 领取定位任务
+    kind: data
+    operationId: workLocation.acceptLocationTask
+    method: POST
+    path: /vdms/workLocation/acceptLocationTask
+    params:
+      - id
+      - taskId
+      - userId
+    response: "{result,message,nextTaskId?}"
+    identity: session
+    readWrite: write
+    legacyHandler: com/community/controller/dispatch/ acceptLocationTask
+    legacyPath: /workLocation/acceptLocationTask.mvc
+    legacyCallSite: needs-evidence
+    status: contract-ready
+  - page: dispatch/location/page1.jsp
+    newRoute: /routing/task
+    action: 退回定位任务
+    kind: data
+    operationId: workLocation.refuseLocationTask
+    method: POST
+    path: /vdms/workLocation/refuseLocationTask
+    params:
+      - id
+      - taskId
+      - userId
+    response: "{result,message,nextTaskId?}"
+    identity: session
+    readWrite: write
+    legacyHandler: com/community/controller/dispatch/ refuseLocationTask
+    legacyPath: /workLocation/refuseLocationTask.mvc
+    legacyCallSite: needs-evidence
+    status: contract-ready
+  - page: dispatch/location/page1.jsp
+    newRoute: /routing/task
+    action: 移动端提交定位任务（只改库）
+    kind: data
+    operationId: workLocation.submitLocationMobile
+    method: POST
+    path: /vdms/workLocation/submitLocationMobile
+    params:
+      - id
+      - fileNames
+      - precisePositionX
+      - precisePositionY
+      - userId
+    response: "{result:success}"
+    identity: session
+    readWrite: write
+    legacyHandler: com/community/controller/dispatch/ submitLocationMobile
+    legacyPath: /workLocation/submitLocationMobile.mvc
+    legacyCallSite: needs-evidence
+    status: contract-ready
+  - page: dispatch/location/page1.jsp
+    newRoute: /routing/task
+    action: 移动端完结定位任务
+    kind: data
+    operationId: workLocation.finishLocationMobile
+    method: POST
+    path: /vdms/workLocation/finishLocationMobile
+    params:
+      - id
+      - taskId
+      - userId
+    response: "{result,message,nextTaskId?}"
+    identity: session
+    readWrite: write
+    legacyHandler: com/community/controller/dispatch/ finishLocationMobile
+    legacyPath: /workLocation/finishLocationMobile.mvc
+    legacyCallSite: needs-evidence
+    status: contract-ready
+    note: 状态置 4 + Finish_Time，并回写 Event.Finish_Time，然后推流程。与桌面端 finishTask 是并存的两套完结实现，别互相替代
+  - page: dispatch/workLocation.js
+    newRoute: /routing/task
+    action: 桌面端完结定位任务
+    kind: data
+    operationId: workLocation.finishLocationTask
+    method: POST
+    path: /vdms/workLocation/finishLocationTask
+    params:
+      - id
+      - taskId
+      - userId
+    response: "{result,message,nextTaskId?}"
+    identity: session
+    readWrite: write
+    legacyHandler: com/community/controller/dispatch/ finishLocationTask
+    legacyPath: /workLocation/finishLocationTask.mvc
+    legacyCallSite: needs-evidence
+    status: contract-ready
+  - page: dispatch/alreadyEvent.jsp
+    newRoute: /dispatch/index
+    action: 由已受理事件生成抢修任务单
+    kind: data
+    operationId: workRepair.makeRepairTask
+    method: POST
+    path: /vdms/workRepair/makeRepairTask
+    params:
+      - eventId
+      - formtype
+      - parentFormId
+      - userId
+    response: "{result,message,nextTaskId?}"
+    identity: session
+    readWrite: write
+    legacyHandler: com/community/controller/dispatch/ makeRepairTask
+    legacyPath: /workRepair/makeRepairTask.mvc
+    legacyCallSite: needs-evidence
+    status: contract-ready
+  - page: dispatch/repair/page1.jsp
+    newRoute: /dispatch/index
+    action: 领取抢修任务
+    kind: data
+    operationId: workRepair.acceptRepairTask
+    method: POST
+    path: /vdms/workRepair/acceptRepairTask
+    params:
+      - id
+      - taskId
+      - userId
+    response: "{result,message,nextTaskId?}"
+    identity: session
+    readWrite: write
+    legacyHandler: com/community/controller/dispatch/ acceptRepairTask
+    legacyPath: /workRepair/acceptRepairTask.mvc
+    legacyCallSite: needs-evidence
+    status: contract-ready
+  - page: dispatch/repair/page1.jsp
+    newRoute: /dispatch/index
+    action: 退回抢修任务
+    kind: data
+    operationId: workRepair.refuseRepairTask
+    method: POST
+    path: /vdms/workRepair/refuseRepairTask
+    params:
+      - id
+      - taskId
+      - userId
+    response: "{result,message,nextTaskId?}"
+    identity: session
+    readWrite: write
+    legacyHandler: com/community/controller/dispatch/ refuseRepairTask
+    legacyPath: /workRepair/refuseRepairTask.mvc
+    legacyCallSite: needs-evidence
+    status: contract-ready
+  - page: dispatch/repair/page1.jsp
+    newRoute: /dispatch/index
+    action: 移动端提交抢修任务（只改库）
+    kind: data
+    operationId: workRepair.submitRepairMobile
+    method: POST
+    path: /vdms/workRepair/submitRepairMobile
+    params:
+      - id
+      - fileNames
+      - userId
+    response: "{result:success}"
+    identity: session
+    readWrite: write
+    legacyHandler: com/community/controller/dispatch/ submitRepairMobile
+    legacyPath: /workRepair/submitRepairMobile.mvc
+    legacyCallSite: needs-evidence
+    status: contract-ready
+  - page: dispatch/repair/page1.jsp
+    newRoute: /dispatch/index
+    action: 移动端完结抢修任务
+    kind: data
+    operationId: workRepair.finishRepairMobile
+    method: POST
+    path: /vdms/workRepair/finishRepairMobile
+    params:
+      - id
+      - taskId
+      - userId
+    response: "{result,message,nextTaskId?}"
+    identity: session
+    readWrite: write
+    legacyHandler: com/community/controller/dispatch/ finishRepairMobile
+    legacyPath: /workRepair/finishRepairMobile.mvc
+    legacyCallSite: needs-evidence
+    status: contract-ready
+    note: 状态置 4 + Finish_Time，并回写 Event.Finish_Time，然后推流程。与桌面端 finishTask 是并存的两套完结实现，别互相替代
+  - page: dispatch/workRepair.js
+    newRoute: /dispatch/index
+    action: 桌面端完结抢修任务
+    kind: data
+    operationId: workRepair.finishRepairTask
+    method: POST
+    path: /vdms/workRepair/finishRepairTask
+    params:
+      - id
+      - taskId
+      - userId
+    response: "{result,message,nextTaskId?}"
+    identity: session
+    readWrite: write
+    legacyHandler: com/community/controller/dispatch/ finishRepairTask
+    legacyPath: /workRepair/finishRepairTask.mvc
+    legacyCallSite: needs-evidence
+    status: contract-ready
+  - page: dispatch/alreadyEvent.jsp
+    newRoute: /dispatch/index
+    action: 由已受理事件生成停水/通水任务单
+    kind: data
+    operationId: workWaterSupply.makeWaterSupplyTask
+    method: POST
+    path: /vdms/workWaterSupply/makeWaterSupplyTask
+    params:
+      - eventId
+      - formtype
+      - parentFormId
+      - userId
+    response: "{result,message,nextTaskId?}"
+    identity: session
+    readWrite: write
+    legacyHandler: com/community/controller/dispatch/ makeWaterSupplyTask
+    legacyPath: /workWaterSupply/makeWaterSupplyTask.mvc
+    legacyCallSite: needs-evidence
+    status: contract-ready
+  - page: dispatch/water/page1.jsp
+    newRoute: /dispatch/index
+    action: 领取停水/通水任务
+    kind: data
+    operationId: workWaterSupply.acceptWaterSupplyTask
+    method: POST
+    path: /vdms/workWaterSupply/acceptWaterSupplyTask
+    params:
+      - id
+      - taskId
+      - userId
+    response: "{result,message,nextTaskId?}"
+    identity: session
+    readWrite: write
+    legacyHandler: com/community/controller/dispatch/ acceptWaterSupplyTask
+    legacyPath: /workWaterSupply/acceptWaterSupplyTask.mvc
+    legacyCallSite: needs-evidence
+    status: contract-ready
+  - page: dispatch/water/page1.jsp
+    newRoute: /dispatch/index
+    action: 退回停水/通水任务
+    kind: data
+    operationId: workWaterSupply.refuseWaterSupplyTask
+    method: POST
+    path: /vdms/workWaterSupply/refuseWaterSupplyTask
+    params:
+      - id
+      - taskId
+      - userId
+    response: "{result,message,nextTaskId?}"
+    identity: session
+    readWrite: write
+    legacyHandler: com/community/controller/dispatch/ refuseWaterSupplyTask
+    legacyPath: /workWaterSupply/refuseWaterSupplyTask.mvc
+    legacyCallSite: needs-evidence
+    status: contract-ready
+  - page: dispatch/water/page1.jsp
+    newRoute: /dispatch/index
+    action: 移动端提交停水/通水任务（只改库）
+    kind: data
+    operationId: workWaterSupply.submitWaterSupplyMobile
+    method: POST
+    path: /vdms/workWaterSupply/submitWaterSupplyMobile
+    params:
+      - id
+      - fileNames
+      - userId
+    response: "{result:success}"
+    identity: session
+    readWrite: write
+    legacyHandler: com/community/controller/dispatch/ submitWaterSupplyMobile
+    legacyPath: /workWaterSupply/submitWaterSupplyMobile.mvc
+    legacyCallSite: needs-evidence
+    status: contract-ready
+  - page: dispatch/water/page1.jsp
+    newRoute: /dispatch/index
+    action: 移动端完结停水/通水任务
+    kind: data
+    operationId: workWaterSupply.finishWaterSupplyMobile
+    method: POST
+    path: /vdms/workWaterSupply/finishWaterSupplyMobile
+    params:
+      - id
+      - taskId
+      - userId
+    response: "{result,message,nextTaskId?}"
+    identity: session
+    readWrite: write
+    legacyHandler: com/community/controller/dispatch/ finishWaterSupplyMobile
+    legacyPath: /workWaterSupply/finishWaterSupplyMobile.mvc
+    legacyCallSite: needs-evidence
+    status: contract-ready
+    note: 状态置 4 + Finish_Time，并回写 Event.Finish_Time，然后推流程。与桌面端 finishTask 是并存的两套完结实现，别互相替代
+  - page: dispatch/workWaterSupply.js
+    newRoute: /dispatch/index
+    action: 桌面端完结停水/通水任务
+    kind: data
+    operationId: workWaterSupply.finishWaterSupplyTask
+    method: POST
+    path: /vdms/workWaterSupply/finishWaterSupplyTask
+    params:
+      - id
+      - taskId
+      - userId
+    response: "{result,message,nextTaskId?}"
+    identity: session
+    readWrite: write
+    legacyHandler: com/community/controller/dispatch/ finishWaterSupplyTask
+    legacyPath: /workWaterSupply/finishWaterSupplyTask.mvc
+    legacyCallSite: needs-evidence
+    status: contract-ready
+  - page: dispatch/workWaterSupply.js
+    newRoute: /dispatch/index
+    action: 提交停水任务（断水申请）
+    kind: data
+    operationId: workWaterSupply.submitWaterSupplyMobile
+    method: POST
+    path: /vdms/workWaterSupply/submitWaterSupplyMobile
+    params:
+      - id
+      - fileNames
+      - userId
+    response: "{result:success}"
+    identity: session
+    readWrite: write
+    legacyHandler: 无处理器（合并后 war 内已删）
+    legacyPath: /workWaterSupply/submitCutWaterTask.mvc
+    legacyCallSite: needs-evidence
+    status: contract-ready
+    note: |-
+      切割时以哪条为准需后端答复，已写入工单 §2 的历史族之外新增追问。
+      切割后以 submitWaterSupplyMobile（/vdms/workWaterSupply/submitWaterSupplyMobile）为准。
+      workWaterSupply.submitWaterSupplyMobile（字段按该 operationId 契约声明），
+      status 由 pending-survey 升为 contract-ready；不删上文任何原句
+  - page: dispatch/workWaterSupply.js
+    newRoute: /dispatch/index
+    action: 提交通水任务（复水申请）
+    kind: data
+    operationId: workWaterSupply.submitWaterSupplyMobile
+    method: POST
+    path: /vdms/workWaterSupply/submitWaterSupplyMobile
+    params:
+      - id
+      - fileNames
+      - userId
+    response: "{result:success}"
+    identity: session
+    readWrite: write
+    legacyHandler: 无处理器（合并后 war 内已删）
+    legacyPath: /workWaterSupply/submitRunWaterTask.mvc
+    legacyCallSite: needs-evidence
+    status: contract-ready
+    note: |-
+      同 submitCutWaterTask.mvc，调用点仍在但服务端已无映射；与上一条一起构成派单域的硬缺口
+      切割后以 submitWaterSupplyMobile（/vdms/workWaterSupply/submitWaterSupplyMobile）为准。
+      workWaterSupply.submitWaterSupplyMobile（字段按该 operationId 契约声明），
+      status 由 pending-survey 升为 contract-ready；不删上文任何原句
+  - page: dispatch/alreadyEvent.jsp
+    newRoute: /dispatch/index
+    action: 由已受理事件生成异常用水任务单
+    kind: data
+    operationId: workIllRunWater.makeIllRunWaterTask
+    method: POST
+    path: /vdms/workIllRunWater/makeIllRunWaterTask
+    params:
+      - eventId
+      - formtype
+      - parentFormId
+      - userId
+    response: "{result,message,nextTaskId?}"
+    identity: session
+    readWrite: write
+    legacyHandler: com/community/controller/dispatch/ makeIllRunWaterTask
+    legacyPath: /workIllRunWater/makeIllRunWaterTask.mvc
+    legacyCallSite: needs-evidence
+    status: contract-ready
+  - page: dispatch/illWater/page1.jsp
+    newRoute: /dispatch/index
+    action: 领取异常用水任务
+    kind: data
+    operationId: workIllRunWater.acceptIllRunWaterTask
+    method: POST
+    path: /vdms/workIllRunWater/acceptIllRunWaterTask
+    params:
+      - id
+      - taskId
+      - userId
+    response: "{result,message,nextTaskId?}"
+    identity: session
+    readWrite: write
+    legacyHandler: com/community/controller/dispatch/ acceptIllRunWaterTask
+    legacyPath: /workIllRunWater/acceptIllRunWaterTask.mvc
+    legacyCallSite: needs-evidence
+    status: contract-ready
+  - page: dispatch/illWater/page1.jsp
+    newRoute: /dispatch/index
+    action: 退回异常用水任务
+    kind: data
+    operationId: workIllRunWater.refuseIllRunWaterTask
+    method: POST
+    path: /vdms/workIllRunWater/refuseIllRunWaterTask
+    params:
+      - id
+      - taskId
+      - userId
+    response: "{result,message,nextTaskId?}"
+    identity: session
+    readWrite: write
+    legacyHandler: com/community/controller/dispatch/ refuseIllRunWaterTask
+    legacyPath: /workIllRunWater/refuseIllRunWaterTask.mvc
+    legacyCallSite: needs-evidence
+    status: contract-ready
+  - page: dispatch/illWater/page1.jsp
+    newRoute: /dispatch/index
+    action: 移动端提交异常用水任务（只改库）
+    kind: data
+    operationId: workIllRunWater.submitIllRunWaterMobile
+    method: POST
+    path: /vdms/workIllRunWater/submitIllRunWaterMobile
+    params:
+      - id
+      - fileNames
+      - userId
+    response: "{result:success}"
+    identity: session
+    readWrite: write
+    legacyHandler: com/community/controller/dispatch/ submitIllRunWaterMobile
+    legacyPath: /workIllRunWater/submitIllRunWaterMobile.mvc
+    legacyCallSite: needs-evidence
+    status: contract-ready
+  - page: dispatch/illWater/page1.jsp
+    newRoute: /dispatch/index
+    action: 移动端完结异常用水任务
+    kind: data
+    operationId: workIllRunWater.finishIllRunWaterMobile
+    method: POST
+    path: /vdms/workIllRunWater/finishIllRunWaterMobile
+    params:
+      - id
+      - taskId
+      - userId
+    response: "{result,message,nextTaskId?}"
+    identity: session
+    readWrite: write
+    legacyHandler: com/community/controller/dispatch/ finishIllRunWaterMobile
+    legacyPath: /workIllRunWater/finishIllRunWaterMobile.mvc
+    legacyCallSite: needs-evidence
+    status: contract-ready
+    note: 状态置 4 + Finish_Time，并回写 Event.Finish_Time，然后推流程。与桌面端 finishTask 是并存的两套完结实现，别互相替代
+  - page: dispatch/workillRunWater.js
+    newRoute: /dispatch/index
+    action: 桌面端完结异常用水任务
+    kind: data
+    operationId: workIllRunWater.finishIllRunWaterTask
+    method: POST
+    path: /vdms/workIllRunWater/finishIllRunWaterTask
+    params:
+      - id
+      - taskId
+      - userId
+    response: "{result,message,nextTaskId?}"
+    identity: session
+    readWrite: write
+    legacyHandler: com/community/controller/dispatch/ finishIllRunWaterTask
+    legacyPath: /workIllRunWater/finishIllRunWaterTask.mvc
+    legacyCallSite: needs-evidence
+    status: contract-ready
+  - page: dispatch/workLeak.jsp
+    newRoute: /dispatch/index
+    action: 测漏任务单列表（分页，首屏）
+    kind: data
+    operationId: workQuery.leak.listPage
+    method: GET
+    path: /vdms/workLeak/listPage
+    params:
+      - pageNo
+      - pageSize
+      - taskStatus
+      - startTime
+      - endTime
+      - keyword
+    response: "{code,msg,data:{dataList,pageNo,pageSize,total,pages}}，行 key 为表列原样"
+    identity: session
+    readWrite: read
+    legacyPath: /workLeak/getWorkLeakList.mvc（JSP 服务端渲染，无 JSON）
+    legacyHandler: com/community/controller/dispatch/ getWorkLeakList
+    legacyCallSite: needs-evidence
+    status: contract-ready
+    note: |-
+      新增端点（，dispatch-service WorkListController + JdbcWorkListQuery），不走 verified。
+      筛选全部可选；taskStatus 逗号分隔（1/2/3/4/5/-1，非法值忽略），时间格式错回 {code:1,data:null}；
+      keyword 模糊匹配 Leak_ID + Leak_addr
+  - page: dispatch/workLeakDetail.jsp
+    newRoute: /dispatch/index
+    action: 测漏任务单详情（按主键）
+    kind: data
+    operationId: workQuery.leak.detail
+    method: GET
+    path: /vdms/workLeak/detail
+    params:
+      - id
+    response: "{code:0,msg,data:行对象|null}"
+    identity: session
+    readWrite: read
+    legacyPath: /workLeak/getDetailById.mvc（JSP 服务端渲染，无 JSON）
+    legacyHandler: com/community/controller/dispatch/ getDetailById
+    legacyCallSite: needs-evidence
+    status: contract-ready
+    note: 新增端点；查无回 {code:0,msg:"",data:null}（空态不是错误）。主键参数 id / leakId / Leak_ID 三种写法都收
+  - page: dispatch/workEquip.jsp
+    newRoute: /dispatch/index
+    action: 设施维护任务单列表（分页，首屏）
+    kind: data
+    operationId: workQuery.equip.listPage
+    method: GET
+    path: /vdms/workEquip/listPage
+    params:
+      - pageNo
+      - pageSize
+      - taskStatus
+      - startTime
+      - endTime
+      - keyword
+    response: "{code,msg,data:{dataList,pageNo,pageSize,total,pages}}，行 key 为表列原样"
+    identity: session
+    readWrite: read
+    legacyPath: /workEquip/getWorkEquipList.mvc（JSP 服务端渲染，无 JSON）
+    legacyHandler: com/community/controller/dispatch/ getWorkEquipList
+    legacyCallSite: needs-evidence
+    status: contract-ready
+    note: 新增端点；筛选与时间口径同测漏列表，keyword 模糊匹配 RepairForm_ID + Addr
+  - page: dispatch/workEquipDetail.jsp
+    newRoute: /dispatch/index
+    action: 设施维护任务单详情（按主键）
+    kind: data
+    operationId: workQuery.equip.detail
+    method: GET
+    path: /vdms/workEquip/detail
+    params:
+      - id
+    response: "{code:0,msg,data:行对象|null}"
+    identity: session
+    readWrite: read
+    legacyPath: /workEquip/getDetailById.mvc（JSP 服务端渲染，无 JSON）
+    legacyHandler: com/community/controller/dispatch/ getDetailById
+    legacyCallSite: needs-evidence
+    status: contract-ready
+    note: 新增端点；查无回空态。主键参数 id / repairformId / RepairForm_ID 三种写法都收
+  - page: dispatch/workRepair.jsp
+    newRoute: /dispatch/index
+    action: 抢修任务单列表（分页，首屏）
+    kind: data
+    operationId: workQuery.repair.listPage
+    method: GET
+    path: /vdms/workRepair/listPage
+    params:
+      - pageNo
+      - pageSize
+      - taskStatus
+      - startTime
+      - endTime
+      - keyword
+    response: "{code,msg,data:{dataList,pageNo,pageSize,total,pages}}，行 key 为表列原样"
+    identity: session
+    readWrite: read
+    legacyPath: /workRepair/getWorkRepairList.mvc（JSP 服务端渲染，无 JSON）
+    legacyHandler: com/community/controller/dispatch/ getWorkRepairList
+    legacyCallSite: needs-evidence
+    status: contract-ready
+    note: 新增端点；筛选与时间口径同测漏列表，keyword 模糊匹配 Repair_ID + Addr
+  - page: dispatch/workRepairDetail.jsp
+    newRoute: /dispatch/index
+    action: 抢修任务单详情（按主键）
+    kind: data
+    operationId: workQuery.repair.detail
+    method: GET
+    path: /vdms/workRepair/detail
+    params:
+      - id
+    response: "{code:0,msg,data:行对象|null}"
+    identity: session
+    readWrite: read
+    legacyPath: /workRepair/getDetailById.mvc（JSP 服务端渲染，无 JSON）
+    legacyHandler: com/community/controller/dispatch/ getDetailById
+    legacyCallSite: needs-evidence
+    status: contract-ready
+    note: 新增端点；查无回空态。主键参数 id / repairId / Repair_ID 三种写法都收
+  - page: dispatch/workillRunWater.jsp
+    newRoute: /dispatch/index
+    action: 违章跑水任务单列表（分页，首屏）
+    kind: data
+    operationId: workQuery.illRunWater.listPage
+    method: GET
+    path: /vdms/workIllRunWater/listPage
+    params:
+      - pageNo
+      - pageSize
+      - taskStatus
+      - startTime
+      - endTime
+      - keyword
+    response: "{code,msg,data:{dataList,pageNo,pageSize,total,pages}}，行 key 为表列原样"
+    identity: session
+    readWrite: read
+    legacyPath: /workIllRunWater/getWorkIllRunWaterList.mvc（JSP 服务端渲染，无 JSON）
+    legacyHandler: com/community/controller/dispatch/ getWorkIllRunWaterList
+    legacyCallSite: needs-evidence
+    status: contract-ready
+    note: 新增端点；筛选与时间口径同测漏列表，keyword 模糊匹配 RiunWateForm_ID + Addr（表列名如此拼写）
+  - page: dispatch/workillRunWaterDetal.jsp
+    newRoute: /dispatch/index
+    action: 违章跑水任务单详情（按主键）
+    kind: data
+    operationId: workQuery.illRunWater.detail
+    method: GET
+    path: /vdms/workIllRunWater/detail
+    params:
+      - id
+    response: "{code:0,msg,data:行对象|null}"
+    identity: session
+    readWrite: read
+    legacyPath: /workIllRunWater/getDetailById.mvc（JSP 服务端渲染，无 JSON）
+    legacyHandler: com/community/controller/dispatch/ getDetailById
+    legacyCallSite: needs-evidence
+    status: contract-ready
+    note: 新增端点；查无回空态。主键参数 id / riunwateformId / RiunWateForm_ID 三种写法都收
+  - page: dispatch/workLocation.jsp
+    newRoute: /dispatch/index
+    action: 定位任务单列表（分页，首屏）
+    kind: data
+    operationId: workQuery.location.listPage
+    method: GET
+    path: /vdms/workLocation/listPage
+    params:
+      - pageNo
+      - pageSize
+      - taskStatus
+      - startTime
+      - endTime
+      - keyword
+    response: "{code,msg,data:{dataList,pageNo,pageSize,total,pages}}，行 key 为表列原样"
+    identity: session
+    readWrite: read
+    legacyPath: /workLocation/getWorkLocationList.mvc（JSP 服务端渲染，无 JSON）
+    legacyHandler: com/community/controller/dispatch/ getWorkLocationList
+    legacyCallSite: needs-evidence
+    status: contract-ready
+    note: 新增端点；筛选与时间口径同测漏列表，keyword 模糊匹配 Location_ID + Location_Addr
+  - page: dispatch/workLocationDetail.jsp
+    newRoute: /dispatch/index
+    action: 定位任务单详情（按主键）
+    kind: data
+    operationId: workQuery.location.detail
+    method: GET
+    path: /vdms/workLocation/detail
+    params:
+      - id
+    response: "{code:0,msg,data:行对象|null}"
+    identity: session
+    readWrite: read
+    legacyPath: /workLocation/getDetailById.mvc（JSP 服务端渲染，无 JSON）
+    legacyHandler: com/community/controller/dispatch/ getDetailById
+    legacyCallSite: needs-evidence
+    status: contract-ready
+    note: 新增端点；查无回空态。主键参数 id / locationId / Location_ID 三种写法都收
+  - page: dispatch/workWaterSupply.jsp
+    newRoute: /dispatch/index
+    action: 停水通水任务单列表（分页，首屏）
+    kind: data
+    operationId: workQuery.waterSupply.listPage
+    method: GET
+    path: /vdms/workWaterSupply/listPage
+    params:
+      - pageNo
+      - pageSize
+      - taskStatus
+      - startTime
+      - endTime
+      - keyword
+    response: "{code,msg,data:{dataList,pageNo,pageSize,total,pages}}，行 key 为表列原样"
+    identity: session
+    readWrite: read
+    legacyPath: /workWaterSupply/getWorkWaterSupplyList.mvc（JSP 服务端渲染，无 JSON）
+    legacyHandler: com/community/controller/dispatch/ getWorkWaterSupplyList
+    legacyCallSite: needs-evidence
+    status: contract-ready
+    note: 新增端点；筛选与时间口径同测漏列表，keyword 模糊匹配 WaterSupply_ID + Addr
+  - page: dispatch/workWaterSupplyDetail.jsp
+    newRoute: /dispatch/index
+    action: 停水通水任务单详情（按主键）
+    kind: data
+    operationId: workQuery.waterSupply.detail
+    method: GET
+    path: /vdms/workWaterSupply/detail
+    params:
+      - id
+    response: "{code:0,msg,data:行对象|null}"
+    identity: session
+    readWrite: read
+    legacyPath: /workWaterSupply/getDetailById.mvc（JSP 服务端渲染，无 JSON）
+    legacyHandler: com/community/controller/dispatch/ getDetailById
+    legacyCallSite: needs-evidence
+    status: contract-ready
+    note: 新增端点；查无回空态。主键参数 id / watersupplyId / WaterSupply_ID 三种写法都收
+  - page: 全局（首屏菜单 + 左树）
+    newRoute: /portal
+    action: 取当前用户可见整棵菜单树（含权限码）
+    kind: data
+    operationId: authBridge.menuList
+    method: GET
+    path: /vdms/auth/menu/list
+    params: []
+    response: "{code,msg,data:菜单节点树，children 递归；节点含 code/domainCode/name/menuId/parentId/url/icon/type/disabled/orderNo}"
+    identity: session
+    readWrite: read
+    legacyCallSite: needs-evidence
+    status: contract-ready
+    note: |-
+      verified：auth-portal 复用 system-service /vdms/system/menu/my（sys_menu 真源），
+      （GIS/DISPATCH/MONITOR/LEAK/EQUIP/KPI/SYSTEM），其余顶层与所有子节点回退 menuId；
+      （sys_menu 里没有新建页的行，全树门禁会让 30+ 张新页集体消失）；
+      接口失败/未部署/返回空数组都回落 manifest 全量并提示，不把菜单口当硬依赖
+  - page: 全局（首屏菜单）
+    newRoute: /portal
+    action: 取当前用户一级菜单
+    kind: data
+    legacyPath: needs-evidence
+    legacyHandler: com/community/controller/ proxy（@RequestMapping("/**") 兜底）
+    legacyCallSite: needs-evidence
+    status: pending-survey
+    note: |-
+      路径命中代理控制器的通配兜底，类注释说菜单已改由 vdms 本地计算，
+      portal 契约已由 转为 verified（/vdms/auth/menu/list）。切割后以上面那条为准
+  - page: 全局（左树展开）
+    newRoute: /portal
+    action: 取指定父菜单的子菜单
+    kind: data
+    legacyPath: needs-evidence
+    legacyHandler: com/community/controller/ proxy（通配兜底）
+    legacyCallSite: needs-evidence
+    status: pending-survey
+    note: 确认该口全仓无 ajax 调用点、已废弃；menus 一次返整树，不再走本口
+  - page: kpi/repairTimely.jsp
+    newRoute: /kpi/repair-timely
+    action: 抢修及时性（按账期区间取每人完成/总任务）
+    kind: data
+    operationId: kpi.report.repairTimely
+    method: GET
+    path: /vdms/kpi/repairTimely
+    params:
+      - monthStart
+      - monthEnd
+      - checkType
+    response: 裸数组 KpiReportRow[]
+    identity: session
+    readWrite: read
+    legacyPath: /kpi/go2RepairTimely（ModelAndView，无 JSON）
+    legacyHandler: com/community/controller/kpi/
+    legacyCallSite: needs-evidence
+    status: contract-ready
+    gateway: 8180 已路由 /vdms/kpi/**（BE-GW-NB1-01 于 0.1.0-nb2 解除）
+    note: 新建端点。rate 是后端现算的 0-1 数值（分母 0 → null，不是 0%），前端 ×100 格式化
+  - page: kpi/leakDealTimely.jsp
+    newRoute: /kpi/leak-deal-timely
+    action: 漏损处理及时性
+    kind: data
+    operationId: kpi.report.leakTimely
+    method: GET
+    path: /vdms/kpi/leakTimely
+    params:
+      - monthStart
+      - monthEnd
+      - checkType
+    response: 裸数组 KpiReportRow[]
+    identity: session
+    readWrite: read
+    legacyPath: /kpi/go2LeakDealTimely（ModelAndView，无 JSON）
+    legacyHandler: com/community/controller/kpi/
+    legacyCallSite: needs-evidence
+    status: contract-ready
+    gateway: 8180 已路由 /vdms/kpi/**（BE-GW-NB1-01 于 0.1.0-nb2 解除）
+    note: 新建端点。这一张视图同时有 leak_Man_id 与 LEAK_MAN，所以 personId 有真值
+  - page: kpi/valveDealTimely.jsp
+    newRoute: /kpi/valve-deal-timely
+    action: 阀门处理及时性
+    kind: data
+    operationId: kpi.report.valveTimely
+    method: GET
+    path: /vdms/kpi/valveTimely
+    params:
+      - monthStart
+      - monthEnd
+      - checkType
+    response: 裸数组 KpiReportRow[]
+    identity: session
+    readWrite: read
+    legacyPath: /kpi/go2ValveDealTimely（ModelAndView，无 JSON）
+    legacyHandler: com/community/controller/kpi/
+    legacyCallSite: needs-evidence
+    status: contract-ready
+    gateway: 8180 已路由 /vdms/kpi/**（BE-GW-NB1-01 于 0.1.0-nb2 解除）
+    note: |-
+      新建端点。fmrykh_kpi_v 只有单一 VALVE_MAN 姓名列，personId 由后端按 sys_user 关联补，
+      关联键未定 ⇒ 页面在 personId 缺失时按 personName 显示，不要自己造 ID。 更新（原句不删）：关联键已定为 **REALNAME 反查 sys_user.ID**
+      结论不变——**页面仍只用 personName 展示、不许拿 personId 过滤**，因为人名重名或
+  - page: kpi/routingBreakDealTimely.jsp
+    newRoute: /kpi/routing-break-timely
+    action: 巡检异常（违章跑水）处理及时性
+    kind: data
+    operationId: kpi.report.inspectionAbnormal
+    method: GET
+    path: /vdms/kpi/inspectionAbnormal
+    params:
+      - monthStart
+      - monthEnd
+      - checkType
+    response: 裸数组 KpiReportRow[]
+    identity: session
+    readWrite: read
+    legacyPath: /kpi/go2RoutingBreakDealTimely（ModelAndView，无 JSON）
+    legacyHandler: com/community/controller/kpi/
+    legacyCallSite: needs-evidence
+    status: contract-ready
+    gateway: 8180 已路由 /vdms/kpi/**（BE-GW-NB1-01 于 0.1.0-nb2 解除）
+    note: 新建端点。口径同 NB-KPI-01，分子分母都是 FINISH/TOTAL_TASK_TIMES
+  - page: kpi/routingTaskFinish.jsp
+    newRoute: /kpi/routing-task-finish
+    action: 巡检任务完成率
+    kind: data
+    operationId: kpi.report.inspectionFinish
+    method: GET
+    path: /vdms/kpi/inspectionFinish
+    params:
+      - monthStart
+      - monthEnd
+      - checkType
+    response: 裸数组 KpiReportRow[]
+    identity: session
+    readWrite: read
+    legacyPath: /kpi/go2RoutingTaskFinish（ModelAndView，无 JSON）
+    legacyHandler: com/community/controller/kpi/
+    legacyCallSite: needs-evidence
+    status: contract-ready
+    gateway: 8180 已路由 /vdms/kpi/**（BE-GW-NB1-01 于 0.1.0-nb2 解除）
+    note: 新建端点。分子是 TASK_TIMES（合格任务）不是 FINISH_TASK_TIMES；ID 列 Routing_Man、
+  - page: kpi/dispatchEventDeal.jsp
+    newRoute: /kpi/dispatch-event-deal
+    action: 调度事件处理效率
+    kind: data
+    operationId: kpi.report.dispatchEvent
+    method: GET
+    path: /vdms/kpi/dispatchEvent
+    params:
+      - monthStart
+      - monthEnd
+      - checkType
+    response: 裸数组 KpiReportRow[]
+    identity: session
+    readWrite: read
+    legacyPath: /kpi/go2DispatchEventDeal（ModelAndView，无 JSON）
+    legacyHandler: com/community/controller/kpi/
+    legacyCallSite: needs-evidence
+    status: contract-ready
+    gateway: 8180 已路由 /vdms/kpi/**（BE-GW-NB1-01 于 0.1.0-nb2 解除）
+  - page: kpi/dispatchChargeBack.jsp
+    newRoute: /kpi/dispatch-charge-back
+    action: 调度退单统计
+    kind: data
+    operationId: kpi.report.dispatchReback
+    method: GET
+    path: /vdms/kpi/dispatchReback
+    params:
+      - monthStart
+      - monthEnd
+      - checkType
+    response: 裸数组 KpiReportRow[]
+    identity: session
+    readWrite: read
+    legacyPath: /kpi/go2DispatchChargeBack（ModelAndView，无 JSON）
+    legacyHandler: com/community/controller/kpi/
+    legacyCallSite: needs-evidence
+    status: contract-ready
+    gateway: 8180 已路由 /vdms/kpi/**（BE-GW-NB1-01 于 0.1.0-nb2 解除）
+    note: 新建端点。与 NB-KPI-06 同视图换列；这条只回 rebackRate，页面不要再显示 rate 列
+  - page: system/system-department.jsp
+    newRoute: /system/department
+    action: 部门（组织树）读取
+    kind: data
+    operationId: system.dept.tree
+    method: GET
+    path: /vdms/system/dept/tree
+    params: []
+    response: 裸数组 DeptNode[]
+    identity: session
+    readWrite: read
+    legacyPath: needs-evidence
+    legacyHandler: 无老处理器
+    legacyCallSite: needs-evidence
+    status: contract-ready
+    gateway: 8180 已路由 /vdms/system/**（BE-GW-NB1-01 于 0.1.0-nb2 解除）
+    note: |-
+      页面按样张字段建，不要把内存种子当持久数据。
+      树口只回 id/name/parentId/orderNo/disabled 五个字段，编码/描述/部门类型/片区要 dept/get
+  - page: system/system-department.jsp
+    newRoute: /system/department
+    action: 部门详情回显
+    kind: data
+    operationId: system.dept.get
+    method: GET
+    path: /vdms/system/dept/get
+    params:
+      - id
+    response: 裸对象 DeptDTO（查无回 {}）
+    identity: session
+    readWrite: read
+    legacyPath: needs-evidence
+    legacyHandler: needs-evidence
+    legacyCallSite: needs-evidence
+    status: contract-ready
+    gateway: 8180 已路由 /vdms/system/**（BE-GW-NB1-01 于 0.1.0-nb2 解除）
+    note: |-
+      新建 epic NB-SYS-05 的回显口。树口（dept/tree）字段不够写模型用，所以编辑前必须按 id 取详情；
+      查无是 HTTP 200 + 裸 `{}`，本仓在 systemDeptGet 归一成 data:null + noData:true（同 groupGet 先例），
+      页面据此提示「树与详情不一致」并重新拉树，不静默打开空表单
+  - page: system/system-department.jsp
+    newRoute: /system/department
+    action: 新增/编辑部门
+    kind: data
+    operationId: system.dept.save
+    method: POST
+    path: /vdms/system/dept/save
+    params: []
+    body: application/json
+    response: "{result:'success', dept:{...}} 或 {result:'fail', message}"
+    identity: session
+    readWrite: write
+    legacyPath: needs-evidence
+    legacyHandler: needs-evidence
+    legacyCallSite: needs-evidence
+    status: contract-ready
+    gateway: 8180 已路由 /vdms/system/**（BE-GW-NB1-01 于 0.1.0-nb2 解除）
+    note: |-
+      新建 epic NB-SYS-05：id 空=新增（服务端生成 UUID），否则按 id 更新。校验全在服务端：
+      名称必填、DEPTCODE 非空时全局唯一、上级不能是自己、上级不能是自己的子孙（环检测）、
+      DEPTLEVEL 由上级推导并递归修正子树。前端不发 deptLevel（契约无此字段），只发 parentId，
+      根节点发 '0'（后端归一 '-1'）；orderNo 空=后端按同级最大值+1，所以空串不发该键。
+      失败文案（编码重复/成环）由前端 isFailure 直显，不本地重编
+  - page: system/system-department.jsp
+    newRoute: /system/department
+    action: 停用部门
+    kind: data
+    operationId: system.dept.disable
+    method: POST
+    path: /vdms/system/dept/disable
+    params:
+      - deptId
+    response: "{result:'success'} 或 {result:'fail', message}"
+    identity: session
+    readWrite: write
+    legacyPath: needs-evidence
+    legacyHandler: needs-evidence
+    legacyCallSite: needs-evidence
+    status: contract-ready
+    gateway: 8180 已路由 /vdms/system/**（BE-GW-NB1-01 于 0.1.0-nb2 解除）
+    note: |-
+      用户岗位链会留孤儿。不级联下级；存在启用的下级部门时后端拒绝并提示先停下级，
+      前端在确认框里按本地树预告下级数量，但**以服务端文案为准**
+  - page: system/system-people.jsp
+    newRoute: /system/people
+    action: 人员列表（分页 + 关键字 + 用户名/姓名/性别三个独立条件）
+    kind: data
+    operationId: system.user.list
+    method: GET
+    path: /vdms/system/user/list
+    params:
+      - page
+      - pageSize
+      - keyword
+      - userName
+      - realName
+      - sex
+    response: "{total,list:UserDTO[]}"
+    identity: session
+    readWrite: read
+    legacyPath: needs-evidence
+    legacyHandler: needs-evidence
+    legacyCallSite: needs-evidence
+    status: contract-ready
+    gateway: 8180 已路由 /vdms/system/**（BE-GW-NB1-01 于 0.1.0-nb2 解除）
+    note: |-
+      AND/LIKE 语义不可证；本仓 userName/realName 按 LIKE、sex 按等值、与 keyword AND 合成。
+      ，数据模型应据这两张表定； 起落真库 sys_user（JdbcNbsStore），分页信封是 {total,list}，
+      与 dispatch 域 listPage 的 {dataList,…} 不同名
+  - page: system/system-people.jsp
+    newRoute: /system/people
+    action: 新增/编辑人员
+    kind: data
+    operationId: system.user.save
+    method: POST
+    path: /vdms/system/user/save
+    params: []
+    body: application/json
+    response: "{result,message}"
+    identity: session
+    readWrite: write
+    legacyPath: /user/insertSelective（POST form）
+    legacyHandler: com/community/controller/ insertSelective
+    legacyCallSite: 无老前端调用点（views/system 与 static/js 全量 grep /user/insertSelective 0 命中）
+    status: contract-ready
+    gateway: 8180 已路由 /vdms/system/**（BE-GW-NB1-01 于 0.1.0-nb2 解除）
+    note: |-
+      user.setUserId(userSession.getUserId)，**只能改自己** ⇒ 本条「管理员编辑他人」是净新增
+      语义，业务要过这一条；口令不进请求体
+  - page: system/system-people.jsp
+    newRoute: /system/people
+    action: 停用人员
+    kind: data
+    operationId: system.user.disable
+    method: POST
+    path: /vdms/system/user/disable
+    params:
+      - userId
+    response: "{result,message}"
+    identity: session
+    readWrite: write
+    legacyPath: 无（老 /user/* 只有增改单查改口令四条）
+    legacyHandler: com/community/controller/（老 /user/* 全量映射，无停用）
+    legacyCallSite: needs-evidence
+    status: contract-ready
+    gateway: 8180 已路由 /vdms/system/**（BE-GW-NB1-01 于 0.1.0-nb2 解除）
+    note: 新建端点。User 表是否有停用列未定（内存实现），页面按「停用=不可再登录」的展示口径做，别当成已落库
+  - page: system/system-people.jsp
+    newRoute: /system/people
+    action: 管理员重置口令
+    kind: data
+    operationId: system.user.resetPwd
+    method: POST
+    path: /vdms/system/user/resetPwd
+    params:
+      - userId
+    response: "{result,message}"
+    identity: session
+    readWrite: write
+    legacyPath: 无（老 /user/doChangePwd 是登录人自助改口令，需旧密码+确认密码）
+    legacyHandler: com/community/controller/ doChangePwd
+    legacyCallSite: src/main/java/com/community/controller/（go2UserPwdChg → templates/user/user-pwd-chg）
+    status: contract-ready
+    gateway: 8180 已路由 /vdms/system/**（BE-GW-NB1-01 于 0.1.0-nb2 解除）
+    note: |-
+      system.profile.changePwd 补齐，本条的「管理员重置」仍只表示已发起。
+      一次性链接/邮件网关未接，当前只置 pending 标记 ⇒ 前端只展示「已发起」。响应不回任何口令
+  - page: system/system-role.jsp
+    newRoute: /system/role
+    action: 角色与权限树
+    kind: data
+    operationId: system.role.tree
+    method: GET
+    path: /vdms/system/role/tree
+    params: []
+    response: 裸数组 RoleNode[]
+    identity: session
+    readWrite: read
+    legacyPath: needs-evidence
+    legacyHandler: 无老处理器
+    legacyCallSite: needs-evidence
+    status: contract-ready
+    gateway: 8180 已路由 /vdms/system/**（BE-GW-NB1-01 于 0.1.0-nb2 解除）
+    note: 身份域归本应用还是 dhcc 平台仍未定
+  - page: user/go2UserEdit
+    newRoute: /system/profile
+    action: 取当前登录人资料
+    kind: data
+    operationId: system.profile.get
+    method: GET
+    path: /vdms/system/profile/get
+    params: []
+    response: 裸对象 UserProfile
+    identity: session
+    readWrite: read
+    legacyPath: /user/selectByPrimaryKey（前端传 userId，可查他人）
+    legacyHandler: com/community/controller/ selectByPrimaryKey
+    legacyCallSite: src/main/java/com/community/controller/（go2UserEdit 渲染个人资料页）
+    status: contract-ready
+    gateway: 8180 已路由 /vdms/system/**（BE-GW-NB1-01 于 0.1.0-nb2 解除）
+  - page: user/go2UserEdit
+    newRoute: /system/profile
+    action: 更新当前登录人资料
+    kind: data
+    operationId: system.profile.update
+    method: POST
+    path: /vdms/system/profile/update
+    params: []
+    body: application/json
+    response: "{result,message}"
+    identity: session
+    readWrite: write
+    legacyPath: /user/updateByPrimaryKey（form 提交，服务端强制会话用户）
+    legacyHandler: com/community/controller/ updateByPrimaryKey
+    legacyCallSite: src/main/java/com/community/controller/（user.setUserId(userSession.getUserId)）
+    status: contract-ready
+    gateway: 8180 已路由 /vdms/system/**（BE-GW-NB1-01 于 0.1.0-nb2 解除）
+    note: 头像走已交付的 file-attachment 唯一写链，本条不带文件字段
+  - page: templates/user/user-pwd-chg
+    newRoute: /system/profile
+    action: 自助修改口令
+    kind: data
+    operationId: system.profile.changePwd
+    method: POST
+    path: /vdms/system/profile/changePwd
+    params: []
+    body: application/json
+    response: "{code,msg,data} 整数信封"
+    identity: session
+    readWrite: write
+    legacyPath: /user/doChangePwd（POST form，旧密码+新密码+确认密码）
+    legacyHandler: com/community/controller/ doChangePwd
+    legacyCallSite: src/main/java/com/community/controller/（go2UserPwdChg → templates/user/user-pwd-chg）
+    status: contract-ready
+    gateway: 8180 已路由 /vdms/system/**（BE-GW-NB1-01 于 0.1.0-nb2 解除）
+    note: |-
+      新建端点（后端已验收 11/11）。身份取 JWT sub，**落 sys_user.PASSWORD**
+      口令只存在于页面内存，不写入 URL、存储、日志与埋点；成功后清空三个输入框
+  - page: bpm/identity/group/privsgroup/list.jsp
+    newRoute: /system/permission
+    action: 用户组列表（权限管理左栏）
+    kind: data
+    operationId: system.group.list
+    method: GET
+    path: /vdms/system/group/list
+    params:
+      - keyword
+    response: 裸数组 GroupNode[]
+    identity: session
+    readWrite: read
+    legacyPath: needs-evidence
+    legacyHandler: 无老处理器（bpm/identity 页面在、处理链在 dhcc 平台）
+    legacyCallSite: needs-evidence
+    status: contract-ready
+    gateway: 8180 已路由 /vdms/system/**（BE-GW-NB1-01 于 0.1.0-nb2 解除）
+    note: |-
+      新建 epic NB-SYS-07。返回全部组（含停用，disabled 标记），附 memberCount/menuCount；
+      keyword 按组名模糊匹配。权限主体是 sys_group，不是 sys_role
+  - page: bpm/identity/group/privsgroup/list.jsp
+    newRoute: /system/permission
+    action: 用户组详情（编辑回显）
+    kind: data
+    operationId: system.group.get
+    method: GET
+    path: /vdms/system/group/get
+    params:
+      - groupId
+    response: 裸对象 GroupDTO；查无 null
+    identity: session
+    readWrite: read
+    legacyPath: needs-evidence
+    legacyHandler: needs-evidence
+    legacyCallSite: needs-evidence
+    status: contract-ready
+    gateway: 8180 已路由 /vdms/system/**（BE-GW-NB1-01 于 0.1.0-nb2 解除）
+    note: 新建端点。页面判 null：查无时提示并刷新列表，不打开空表单
+  - page: bpm/identity/group/privsgroup/list.jsp
+    newRoute: /system/permission
+    action: 新增/编辑用户组
+    kind: data
+    operationId: system.group.save
+    method: POST
+    path: /vdms/system/group/save
+    params: []
+    body: application/json
+    response: "{result, group?} 或 {result:'fail', message}"
+    identity: session
+    readWrite: write
+    legacyPath: needs-evidence
+    legacyHandler: needs-evidence
+    legacyCallSite: needs-evidence
+    status: contract-ready
+    gateway: 8180 已路由 /vdms/system/**（BE-GW-NB1-01 于 0.1.0-nb2 解除）
+    note: groupId 空=新增（后端生成 UUID），groupName 必填；groupType 空发 null，不猜中文
+  - page: bpm/identity/privs/setprivs.jsp
+    newRoute: /system/permission
+    action: 全量菜单树（授权勾选）
+    kind: data
+    operationId: system.menu.tree
+    method: GET
+    path: /vdms/system/menu/tree
+    params: []
+    response: 裸数组 MenuNode[]（含停用，disabled 标记）
+    identity: session
+    readWrite: read
+    legacyPath: needs-evidence
+    legacyHandler: 无老处理器（页面在、处理链在 dhcc 平台）
+    legacyCallSite: needs-evidence
+    status: contract-ready
+    gateway: 8180 已路由 /vdms/system/**（BE-GW-NB1-01 于 0.1.0-nb2 解除）
+  - page: bpm/identity/privs/setprivs.jsp
+    newRoute: /system/permission
+    action: 某组已授权菜单（勾选回显）
+    kind: data
+    operationId: system.group.menus
+    method: GET
+    path: /vdms/system/group/menus
+    params:
+      - groupId
+    response: 裸 string[] 菜单 ID 数组
+    identity: session
+    readWrite: read
+    legacyPath: MenuManage_getCheckedMenuTree（BPM 平台）
+    legacyHandler: needs-evidence
+    legacyCallSite: needs-evidence
+    status: contract-ready
+    gateway: 8180 已路由 /vdms/system/**（BE-GW-NB1-01 于 0.1.0-nb2 解除）
+    note: 读 sys_privs_menu（TYPE='G'）的 MENUID 集合；查无=[]
+  - page: bpm/identity/privs/setprivs.jsp
+    newRoute: /system/permission
+    action: 保存组菜单授权（覆盖式）
+    kind: data
+    operationId: system.group.menus.save
+    method: POST
+    path: /vdms/system/group/menus/save
+    params: []
+    body: application/json
+    response: "{result:'success', count:N} 或 {result:'fail', message}"
+    identity: session
+    readWrite: write
+    legacyPath: needs-evidence
+    legacyHandler: needs-evidence
+    legacyCallSite: needs-evidence
+    status: contract-ready
+    gateway: 8180 已路由 /vdms/system/**（BE-GW-NB1-01 于 0.1.0-nb2 解除）
+    note: |-
+      覆盖式：先删该组全部 G 类授权再插入本次勾选，空数组=清空（不报错）。
+      STATE 列库内全 NULL，读写都不碰。页面保存前二次确认，只发完全勾选节点
+  - page: system/system-department.jsp
+    newRoute: /system/post
+    action: 部门树（岗位归属选择）
+    kind: data
+    operationId: system.dept.tree
+    method: GET
+    path: /vdms/system/dept/tree
+    params: []
+    response: 裸数组 DeptNode[]
+    identity: session
+    readWrite: read
+    legacyPath: needs-evidence
+    legacyHandler: 无老处理器
+    legacyCallSite: needs-evidence
+    status: contract-ready
+    gateway: 8180 已路由 /vdms/system/**（BE-GW-NB1-01 于 0.1.0-nb2 解除）
+    note: 与部门管理页共用同一条读接口；岗位页左栏用它建树并选默认部门
+  - page: bpm/identity/group/member/selectMember/js/postindex.js
+    newRoute: /system/post
+    action: 岗位列表（按部门）
+    kind: data
+    operationId: system.post.list
+    method: GET
+    path: /vdms/system/post/list
+    params:
+      - deptId
+    response: 裸数组 PostNode[]
+    identity: session
+    readWrite: read
+    legacyPath: needs-evidence
+    legacyHandler: needs-evidence
+    legacyCallSite: needs-evidence
+    status: contract-ready
+    gateway: 8180 已路由 /vdms/system/**（BE-GW-NB1-01 于 0.1.0-nb2 解除）
+    note: 新建 epic NB-SYS-06。deptId 为空返回全部，排序 SEQ,ID；查无=[]
+  - page: bpm/identity/group/member/selectMember/js/postindex.js
+    newRoute: /system/post
+    action: 新增/编辑岗位
+    kind: data
+    operationId: system.post.save
+    method: POST
+    path: /vdms/system/post/save
+    params: []
+    body: application/json
+    response: "{result:'success', post:{...}} 或 {result:'fail', message}"
+    identity: session
+    readWrite: write
+    legacyPath: needs-evidence
+    legacyHandler: needs-evidence
+    legacyCallSite: needs-evidence
+    status: contract-ready
+    gateway: 8180 已路由 /vdms/system/**（BE-GW-NB1-01 于 0.1.0-nb2 解除）
+    note: |-
+      postId 空=新增。岗位必须归属部门（sys_post.DEPTID），部门不存在则 fail；
+      PPOSTID 存在时后端推导 POSTLEVEL=上级+1。前端只在同部门内选上级（不含自身）
+  - page: bpm/identity/group/member/selectMember/js/postindex.js
+    newRoute: /system/post
+    action: 停用岗位
+    kind: data
+    operationId: system.post.disable
+    method: POST
+    path: /vdms/system/post/disable
+    params:
+      - postId
+    response: "{result:'success'} 或 {result:'fail', message}"
+    identity: session
+    readWrite: write
+    legacyPath: needs-evidence
+    legacyHandler: needs-evidence
+    legacyCallSite: needs-evidence
+    status: contract-ready
+    gateway: 8180 已路由 /vdms/system/**（BE-GW-NB1-01 于 0.1.0-nb2 解除）
+    note: 只标本节点，岗位下有人则拒绝（fail 文案直显）；不做物理删除
+  - page: bpm/identity/group/member/js/groupuserlist.js
+    newRoute: /system/group-member
+    action: 用户组列表（组成员页左栏）
+    kind: data
+    operationId: system.group.list
+    method: GET
+    path: /vdms/system/group/list
+    params:
+      - keyword
+    response: 裸数组 GroupNode[]
+    identity: session
+    readWrite: read
+    legacyPath: needs-evidence
+    legacyHandler: needs-evidence
+    legacyCallSite: needs-evidence
+    status: contract-ready
+    gateway: 8180 已路由 /vdms/system/**（BE-GW-NB1-01 于 0.1.0-nb2 解除）
+    note: 与权限管理页共用；组成员页支持 ?groupId= 深链直接选中
+  - page: bpm/identity/group/member/js/groupuserlist.js
+    newRoute: /system/group-member
+    action: 组成员列表
+    kind: data
+    operationId: system.group.members
+    method: GET
+    path: /vdms/system/group/members
+    params:
+      - groupId
+    response: 裸数组 GroupMember[]（U 额外带 postName/deptName）
+    identity: session
+    readWrite: read
+    legacyPath: needs-evidence
+    legacyHandler: needs-evidence
+    legacyCallSite: needs-evidence
+    status: contract-ready
+    gateway: 8180 已路由 /vdms/system/**（BE-GW-NB1-01 于 0.1.0-nb2 解除）
+    note: 成员类型 U=人/R=角色/G=组/D=部门（sys_group_member.MEMBERTYPE）；新接口不分页，整组一次返回
+  - page: bpm/identity/group/member/js/groupuserlist.js
+    newRoute: /system/group-member
+    action: 选角色（R 类型名册）
+    kind: data
+    operationId: system.role.list
+    method: GET
+    path: /vdms/system/role/list
+    params: []
+    response: 裸数组 RoleInfo[]（roleId/roleName/alias/description/state/orderNo）
+    identity: session
+    readWrite: read
+    legacyPath: needs-evidence
+    legacyHandler: needs-evidence
+    legacyCallSite: needs-evidence
+    status: contract-ready
+    gateway: 8180 已路由 /vdms/system/**（BE-GW-NB1-01 于 0.1.0-nb2 解除）
+    note: 交付，解禁本页面此前缺主数据而禁用的 R 分支（回信 §49.3）。 读路径不过滤 STATE，停用角色由前端在下拉里标「（停用）」并禁选；roleId 即 memberId
+  - page: system/system-people.jsp
+    newRoute: /system/group-member
+    action: 选人（U 类型远程搜索）
+    kind: data
+    operationId: system.user.list
+    method: GET
+    path: /vdms/system/user/list
+    params:
+      - page
+      - pageSize
+      - keyword
+    response: "{total,list:UserDTO[]}"
+    identity: session
+    readWrite: read
+    legacyPath: needs-evidence
+    legacyHandler: needs-evidence
+    legacyCallSite: needs-evidence
+    status: contract-ready
+    gateway: 8180 已路由 /vdms/system/**（BE-GW-NB1-01 于 0.1.0-nb2 解除）
+    note: 复用人员管理页的列表接口，只取前 20 条做远程搜索；enabled 用户才可加入
+  - page: bpm/identity/group/member/selectMember/js/grouplist.js
+    newRoute: /system/group-member
+    action: 加组成员
+    kind: data
+    operationId: system.group.member.add
+    method: POST
+    path: /vdms/system/group/member/add
+    params: []
+    body: application/json
+    response: "{result:'success', members:[...]} 或 {result:'fail', message}"
+    identity: session
+    readWrite: write
+    legacyPath: ProcessGroupManage_*（BPM 平台成员选择链）
+    legacyHandler: needs-evidence
+    legacyCallSite: needs-evidence
+    status: contract-ready
+    gateway: 8180 已路由 /vdms/system/**（BE-GW-NB1-01 于 0.1.0-nb2 解除）
+    note: |-
+      校验组存在、成员存在于对应表、不可重复、不可把组加入自身、不可成环。
+      R（角色）当前无角色主数据，页面禁用该选项并说明，不造假下拉
+  - page: bpm/identity/group/member/js/groupuserlist.js
+    newRoute: /system/group-member
+    action: 移除组成员
+    kind: data
+    operationId: system.group.member.remove
+    method: POST
+    path: /vdms/system/group/member/remove
+    params: []
+    body: application/json
+    response: "{result:'success', members:[...]} 或 {result:'fail', message}"
+    identity: session
+    readWrite: write
+    legacyPath: ProcessGroupManage_*（BPM 平台，成员行内移除）
+    legacyHandler: needs-evidence
+    legacyCallSite: needs-evidence
+    status: contract-ready
+    gateway: 8180 已路由 /vdms/system/**（BE-GW-NB1-01 于 0.1.0-nb2 解除）
+    note: 按 groupId+memberId+memberType 精确移除一条，返回更新后的成员列表；移除前二次确认
+  - page: bpm/identity/group/member/groupuserlist.jsp
+    newRoute: /system/group-users
+    action: 组内用户列表（G1，只读）
+    kind: data
+    operationId: system.group.users
+    method: GET
+    path: /vdms/system/group/users
+    params:
+      - groupId
+      - userName
+      - realName
+      - sex
+      - page
+      - pageSize
+    response: "{total, list:[GroupUser]}（username/realName/email/mobile/phone/sex/disabled）"
+    identity: session
+    readWrite: read
+    legacyPath: needs-evidence
+    legacyHandler: needs-evidence
+    legacyCallSite: needs-evidence
+    status: contract-ready
+    gateway: 8180 已路由 /vdms/system/**（BE-GW-NB1-01 于 0.1.0-nb2 解除）
+  - page: bpm/identity/group/member/selectMember/js/grouplist.js
+    newRoute: /system/group-member
+    action: 批量加组成员（G3）
+    kind: data
+    operationId: system.group.member.batchAdd
+    method: POST
+    path: /vdms/system/group/member/batchAdd
+    params: []
+    body: application/json
+    response: "{result:'success', batch:{added, skipped, members:[...]}} 或 {result:'fail', message}"
+    identity: session
+    readWrite: write
+    legacyPath: ProcessGroupManage_*（BPM 平台成员选择链，GroupMemberPo.memberIds 数组）
+    legacyHandler: needs-evidence
+    legacyCallSite: needs-evidence
+    status: contract-ready
+    gateway: 8180 已路由 /vdms/system/**（BE-GW-NB1-01 于 0.1.0-nb2 解除）
+  - page: 流程管理 · 流程设计（定义列表）
+    newRoute: /flow/design
+    action: 取流程定义列表（关键词/部署状态/分页）
+    kind: data
+    operationId: bpm.design.definitions
+    method: GET
+    path: /vdms/bpm/design/definitions
+    params:
+      - keyword
+      - deployStatus
+      - pageNo
+      - pageSize
+    response: "{code,msg,data:{dataList,pageNo,pageSize,total,pages}}"
+    identity: session
+    readWrite: read
+    legacyCallSite: needs-evidence
+    status: contract-ready
+    gateway: 8180 已路由 /vdms/bpm/design/**（0.1.0-bpmdesign1 起）
+    note: 读 bpm_definition_version；deployStatus 1=已部署、0=未部署，设计器只编辑已部署记录
+  - page: 流程管理 · 流程设计（打开定义）
+    newRoute: /flow/design
+    action: 取单条 BPMN 原文
+    kind: data
+    operationId: bpm.design.definitionXml
+    method: GET
+    path: /vdms/bpm/design/definitions/{versionId}/xml
+    params:
+      - versionId
+    response: "{code,msg,data:{versionId,version,defId,subject,deployStatus,disableStatus,updateTime,actDefId,xml,xmlBytes}}"
+    identity: session
+    readWrite: read
+    legacyCallSite: needs-evidence
+    status: contract-ready
+    gateway: 8180 已路由 /vdms/bpm/design/**（0.1.0-bpmdesign1 起）
+    note: DEFXML 为空（未部署或仅草稿）时 code:1；前端按失败提示，不当接口故障
+  - page: 流程管理 · 流程设计（保存）
+    newRoute: /flow/design
+    action: 保存 BPMN 原文
+    kind: data
+    operationId: bpm.design.saveDefinitionXml
+    method: POST
+    path: /vdms/bpm/design/definitions/{versionId}/xml
+    params:
+      - versionId
+    body: application/json {xml}
+    response: 成功 {code:0,msg:'',data:{versionId,xmlBytes,nodeCount,startId,processName,warnings}}；校验失败 {code:1,msg,data:null}（不落库）
+    identity: session
+    readWrite: write
+    legacyCallSite: needs-evidence
+    status: contract-ready
+    gateway: 8180 已路由 /vdms/bpm/design/**（0.1.0-bpmdesign1 起）
+    note: |-
+      保存即生效（只写 DEFXML，不写 TEMPDEFXML）；后端三重校验：可解析 / 有 startEvent /
+      无 capabilities 白名单外节点。成功响应 warnings 非阻断，前端必须展示。
+      5MB 上限；保存前前端用 capabilities 生成的规则预校验，后端仍是最后一道闸
+  - page: 流程管理 · 实例监控
+    newRoute: /flow/instances
+    action: 取运行中流程实例（按 versionId 过滤）
+    kind: data
+    operationId: bpm.design.instances
+    method: GET
+    path: /vdms/bpm/design/instances
+    params:
+      - versionId
+      - pageNo
+      - pageSize
+    response: "{code,msg,data:{dataList,pageNo,pageSize,total,pages}}；versionId 不存在时 code:1"
+    identity: session
+    readWrite: read
+    legacyCallSite: needs-evidence
+    status: contract-ready
+    gateway: 8180 已路由 /vdms/bpm/design/**（0.1.0-bpmdesign1 起）
+    note: 只列 END_TIME_ 为空的实例；并行实例用 currentActIds 逐个 addMarker，currentActId 仅兼容单节点
+  - page: 流程管理 · 流程设计（能力协商）
+    newRoute: /flow/design
+    action: 取引擎能力清单（调色板/校验真源）
+    kind: data
+    operationId: bpm.design.capabilities
+    method: GET
+    path: /vdms/bpm/design/capabilities
+    params: []
+    response: "{code,msg,data:{engine,level,supportedNodes,nodeSemantics,rejectedNodes,limits,conditionExpression,maxXmlBytes}}"
+    identity: session
+    readWrite: read
+    legacyCallSite: 无（新增端点）
+    status: contract-ready
+    gateway: 8180 已路由 /vdms/bpm/design/**（0.1.0-bpmdesign2 起）
+    note: supportedNodes 是调色板与校验规则唯一真源，禁止前端硬编码；后端升级后清单自动变化
+  - page: leak/leakPlan.jsp
+    newRoute: /leak/plan
+    action: 测漏计划列表（筛选 + 多选 + 分页，工作台左列表）
+    kind: data
+    operationId: leak.plans
+    method: GET
+    path: /vdms/leak/plans
+    params:
+      - planMonth
+      - deptId
+      - userId
+      - status
+      - keyword
+      - pageNo
+      - pageSize
+    response: "{code,msg,data:{dataList,pageNo,pageSize,total,pages}}（dataList 行见契约 LeakPlanListItem）"
+    identity: session
+    readWrite: read
+    legacyCallSite: needs-evidence
+    status: contract-ready
+    gateway: 8180 已路由 /vdms/leak/**
+  - page: leak/leakPlan.jsp
+    newRoute: /leak/plan
+    action: 计划流程轨迹（详情抽屉「流程轨迹」Tab）
+    kind: data
+    operationId: leak.planTimeline
+    method: GET
+    path: /vdms/leak/plans/{id}/timeline
+    params:
+      - id
+    response: "{code,msg,data:{leakPlanId,processId,nodes[]}}（nodes 行见契约 LeakPlanTimelineNode）"
+    identity: session
+    readWrite: read
+    legacyCallSite: needs-evidence
+    status: contract-ready
+    gateway: 8180 已路由 /vdms/leak/**
+    note: 按 leakplan.Process_ID 反查 act_hi_taskinst；未推流程时 processId=null 且 nodes=[]， 不返回 404。列用 ID_ / TASK_DEF_KEY_ / NAME_ / ASSIGNEE_ / START_TIME_ / END_TIME_
+  - page: leak/leakTask.jsp
+    newRoute: /leak/task
+    action: 计划下的任务单列表（工作台详情「任务单」Tab + 任务页派工对象）
+    kind: data
+    operationId: leak.planTasks
+    method: GET
+    path: /vdms/leak/plans/{id}/tasks
+    params:
+      - id
+    response: "{code,msg,data:{leakPlanId,dataList[]}}（行见契约 LeakTaskItem）"
+    identity: session
+    readWrite: read
+    legacyCallSite: needs-evidence
+    status: contract-ready
+    gateway: 8180 已路由 /vdms/leak/**
+    note: 派工要拿到 leaktask 主键（batchJson 条目键 leakTaskId）与流程 taskId； 本端点只读 13 列原值，Task_Status 保留字典中文值不做枚举映射
+  - page: leak/leakReport.jsp
+    newRoute: /leak/report
+    action: 报表页「上报事件」区块（按人 + 月份）
+    kind: data
+    operationId: leak.reportEvents
+    method: GET
+    path: /vdms/leak/report/events
+    params:
+      - userId
+      - planMonth
+      - pageNo
+      - pageSize
+    response: "{code,msg,data:{dataList[],pageNo,pageSize,total,pages}}（行见契约 LeakEventItem）"
+    identity: session
+    readWrite: read
+    legacyCallSite: src/main/resources/mybatis/leak/LeakPlanMapper.xml:457-467（selectLeakReportLeakEventList）
+    status: contract-ready
+    gateway: 8180 已路由 /vdms/leak/**
+  - page: leak/leakReport.jsp
+    newRoute: /leak/report
+    action: 报表导出（下载 xlsx）
+    kind: data
+    operationId: leak.reportExport
+    method: GET
+    path: /vdms/leak/report/export
+    params:
+      - deptId
+      - userId
+      - planMonth
+    response: xlsx 二进制流（Content-Disposition 的 filename* 带中文文件名）
+    identity: session
+    readWrite: read
+    legacyCallSite: needs-evidence
+    status: contract-ready
+    gateway: 8180 已路由 /vdms/leak/**
+  - page: routing/routingPlan.jsp
+    newRoute: /routing/plan
+    action: 巡检计划列表（筛选 + 状态胶囊 + 分页，工作台左列表）
+    kind: data
+    operationId: routing.plans
+    method: GET
+    path: /vdms/routing/plans
+    params:
+      - planMonth
+      - deptId
+      - routingMan
+      - routingType
+      - status
+      - keyword
+      - pageNo
+      - pageSize
+    response: "{code,msg,data:{dataList,pageNo,pageSize,total,pages,summary}}（dataList 行见契约路由 plans）"
+    identity: session
+    readWrite: read
+    legacyCallSite: needs-evidence
+    status: contract-ready
+    gateway: 8180 已路由 /vdms/routing/**
+  - page: routing/routingPlan.jsp
+    newRoute: /routing/plan
+    action: 计划流程轨迹（详情抽屉「流程轨迹」Tab）
+    kind: data
+    operationId: routing.planTimeline
+    method: GET
+    path: /vdms/routing/plans/{id}/timeline
+    params:
+      - id
+    response: "{code,msg,data:{routingPlanId,processId,nodes[]}}"
+    identity: session
+    readWrite: read
+    legacyCallSite: needs-evidence
+    status: contract-ready
+    gateway: 8180 已路由 /vdms/routing/**
+    note: 闭合 H3「前端拿不到流程 taskId」。按 Process_ID 反查 act_hi_taskinst， endTime === null 的 nodeId 即当前待办；未推流程时 processId=null 且 nodes=[]
+  - page: routing/routingTask.jsp
+    newRoute: /routing/task
+    action: 任务单列表（任务工作台主表，含状态/人员/日期筛选与批量派工）
+    kind: data
+    operationId: routing.tasks
+    method: GET
+    path: /vdms/routing/tasks
+    params:
+      - status
+      - routingMan
+      - dateStart
+      - dateEnd
+      - routingPlanId
+      - keyword
+      - pageNo
+      - pageSize
+    response: "{code,msg,data:{dataList,pageNo,pageSize,total,pages,summary}}（dataList 行见契约路由 tasks）"
+    identity: session
+    readWrite: read
+    legacyCallSite: needs-evidence
+    status: contract-ready
+    gateway: 8180 已路由 /vdms/routing/**
+  - page: routing/routingTask.jsp
+    newRoute: /routing/task
+    action: 计划下任务单（计划抽屉「任务单」Tab，派工前先看这一组）
+    kind: data
+    operationId: routing.planTasks
+    method: GET
+    path: /vdms/routing/plans/{id}/tasks
+    params:
+      - id
+    response: "{code,msg,data:{routingPlanId,dataList[]}}（不分页）"
+    identity: session
+    readWrite: read
+    legacyCallSite: needs-evidence
+    status: contract-ready
+    gateway: 8180 已路由 /vdms/routing/**
+  - page: GIS 主图（监测设备图层）
+    newRoute: /gis/index
+    action: 装载监测设备点位（水源井 + 监测点）
+    kind: data
+    operationId: device.selectSubDevidesByIds
+    method: GET
+    path: /vdms/device/selectSubDevidesByIds.do
+    params: []
+    response: "{code,msg,data:Device[]}"
+    identity: session
+    readWrite: read
+    legacyCallSite: needs-evidence
+    status: contract-ready
+    note: |-
+      parentcode/levels/isleaf）画点，不夹带实时读数——读数在在线监测页按同一 code 查看。
+      前端剔除后 68 点进图，剔除数在左控制台"装载状态"里出声。
+      wire 上 levels 是数字（2/3）或 null，而 monitor.openapi.yaml 里 `Device.levels: type string`
+      ——前端按字符串比较前先转文本，契约这一列待与主仓合并时对齐
+  - page: 调度管理·事件受理台（0.7.7 新增真页）
+    newRoute: /dispatch/events
+    action: 可派工事件列表与派工
+    kind: data
+    operationId: dispatch.event.listPage
+    method: POST
+    path: /vdms/event/listPage
+    params:
+      - page
+      - pageSize
+      - keyword
+      - isReg
+    response: "{code,msg,data:{dataList,total}}"
+    identity: session
+    readWrite: read
+    legacyCallSite: needs-evidence
+    status: contract-ready
+    note: |-
+      isReg=1 为「已受理未派单（可派工）」，2 为已派单。派工写动作走 make*Task（六域同构），
+      空选点提交给统一提示「未选择报警记录」（首批交付 §4.4 口径）
+  - page: 调度管理·任务工作台（0.7.7 新增真页，原 /dispatch/index 只读工作台迁入）
+    newRoute: /dispatch/work
+    action: 六类任务单列表 / 详情 / 三阶段状态流转
+    kind: data
+    operationId: workQuery.leak.listPage
+    method: GET
+    path: /vdms/workLeak/listPage
+    params:
+      - pageNo
+      - pageSize
+      - taskStatus
+      - startTime
+      - endTime
+      - keyword
+    response: "{code,msg,data:{dataList,pageNo,pageSize,total,pages}}"
+    identity: session
+    readWrite: read
+    legacyCallSite: needs-evidence
+    status: contract-ready
+    note: |-
+      写动作按「开工 accept*Task → 完成任务 finish*Mobile → 关机 finish*Task」三阶段派生，
+      由 modules/dispatch/workflow.ts 单点守卫：canClose 仅对 Task_State=4 为真，
+      -4 未完成 / 执行中 / 未开工一律不得关机。submit*Mobile 仍归移动端，PC 不接
+  - page: 调度管理·驾驶舱（0.7.7 改造 /dispatch/index）
+    newRoute: /dispatch/index
+    action: 六域任务状态聚合与快捷入口
+    kind: data
+    operationId: workQuery.leak.listPage
+    method: GET
+    path: /vdms/workLeak/listPage
+    params:
+      - pageNo
+      - pageSize
+    response: "{code,msg,data:{dataList,pageNo,pageSize,total,pages}}"
+    identity: session
+    readWrite: read
+    legacyCallSite: 无（新增聚合视图，复用六域 listPage，不新增后端端点）
+    status: contract-ready
+    note: 不造数据。原首屏三段技术说明移入「帮助」抽屉，内容未删
+  - page: 门户总览（/portal）
+    newRoute: /portal
+    action: 取当前登录人的待办列表
+    kind: data
+    operationId: authBridge.todoList
+    method: GET
+    path: /vdms/auth/todo/list
+    params: []
+    response: "{code,msg,data:[{taskId,taskName,taskDefKey,assignee,procInstId,procDefId,createTime,businessKey}]}"
+    identity: session
+    readWrite: read
+    legacyCallSite: needs-evidence
+    status: contract-ready
+    note: |-
+      转 verified 并被门户消费：auth-portal(8181) 只做透传，真源是 bpm-adapter(8186)
+      降级要说清：bpm 不可达时后端回 data:[]（catch 分支），不是报错，所以「空列表」有歧义，
+      门户卡片把这句写在说明里。
+      办理人一律显示「未指派」，不拿 procDefId 当流程名、不拿 businessKey 当工单号
+  - page: 门户总览（/portal）· 报警卡片
+    newRoute: /portal
+    action: 报警待办（曾拟用 auth/alarm/todo/list）
+    kind: data
+    operationId: alarmTodo.list
+    method: GET
+    path: /vdms/auth/alarm/todo/list
+    params:
+      - begin
+      - end
+    response: "{code,msg,data:[…与 authBridge.todoList 同一套行]}"
+    identity: session
+    readWrite: read
+    legacyCallSite: needs-evidence
+    status: do-not-consume-as-data
+    note: |-
+      alarm.selectLatestAlarmBatch 说「最新一次报警批次（N 条）」，
+      绝不写「未处理报警数」——alarminfo.Alarm_Status 99.998% 为 NULL，act_re_procdef 14 条定义里没有报警流程
+  - page: GIS 主图·分析下拉
+    newRoute: /gis/index
+    action: 保存本次爆管关阀分析为预案
+    kind: data
+    operationId: gis.saveValvePlan
+    method: POST
+    path: /vdms/gis/analysis/plans
+    params: []
+    body: application/json {name,kind,edgeId?,sourceNodeId?,features}
+    response: "{code,msg,data:{name,createdAt}|null}；重名/入参非法 code:1 且不落库"
+    identity: session
+    readWrite: write
+    legacyPath: /test/save2
+    legacyHandler: com/community/controller/analysis/ save2
+    legacyCallSite: needs-evidence
+    status: contract-ready
+    note: |-
+      先 /test/getPlan 探测重名再写（两步之间竞态，撞主键后异常被 catch 成 '0'，用户只看到"操作失败"）。
+      新由 NAME 主键约束一步收口，重名回 `预案名称已存在：<name>`。
+      服务端不解析、只当不透明 JSON 存，序列化上限 2,000,000 字符。
+      createdAt/createdBy 服务端写，前端传了也忽略
+  - page: GIS 主图·分析下拉
+    newRoute: /gis/index
+    action: 列出已保存的预案
+    kind: data
+    operationId: gis.listValvePlans
+    method: GET
+    path: /vdms/gis/analysis/plans
+    params: []
+    response: "{code,msg,data:{plans:[{name,kind,edgeId,sourceNodeId,createdAt,createdBy}]}}"
+    identity: session
+    readWrite: read
+    legacyPath: needs-evidence
+    legacyCallSite: 无（新增端点，x-l3-origin 为 new）
+    status: contract-ready
+    note: |-
+      CREATED_AT 降序（新存的在前）；**不返回 FEATURES**，列表只需要「是哪一次爆管、什么时候存的」。
+      空表回空数组不是错误。createdAt 是服务端 DATETIME 显示串 `YYYY-MM-DD HH:mm:ss`（Asia/Shanghai），
+      不是 ISO-8601 —— 前端原样展示，别 `new Date` 再本地化（会把无时区墙钟当 UTC，整体偏 8 小时）
+  - page: GIS 主图·分析下拉
+    newRoute: /gis/index
+    action: 按名字读取预案全文并复原分析结果
+    kind: data
+    operationId: gis.readValvePlan
+    method: GET
+    path: /vdms/gis/analysis/plans/{name}
+    params:
+      - name
+    response: "{code,msg,data:{name,kind,edgeId,sourceNodeId,createdAt,createdBy,features}|null}"
+    identity: session
+    readWrite: read
+    legacyPath: /common/getValveByPlanResultName
+    legacyHandler: com/community/controller/
+    legacyCallSite: needs-evidence
+    status: contract-ready
+    note: |-
+      名字不存在时 planResult.getFeatures 直接 NPE（无 null 判断）、返回 text/plain 里塞 JSON 串（双重编码）。
+      新原样回整个 features 对象 + 标准包络，名字不存在回 `code:1 预案不存在：<name>`。
+      name 含中文由前端 encodeURIComponent；主键是 utf8mb4_general_ci，**大小写不敏感**
+  - page: GIS 主图·分析下拉
+    newRoute: /gis/index
+    action: 删除预案
+    kind: data
+    operationId: gis.deleteValvePlan
+    method: DELETE
+    path: /vdms/gis/analysis/plans/{name}
+    params:
+      - name
+    response: "{code,msg,data:{name,deleted:1}|null}；不存在 code:1"
+    identity: session
+    readWrite: write
+    legacyPath: needs-evidence
+    legacyCallSite: 无（新增端点，x-l3-origin 为 new）
+    status: contract-ready
+    note: |-
+      预案是一次性现场处置方案，不做软删除——留着基于已改动管网的旧方案更容易误操作。
+      删第二次回 `code:1 预案不存在`，**不静默成功**：界面要点名它已经不在了，否则用户以为刚删的是别的。
+      走查只删自己 `verify-b5-` 前缀建的行，删完独立复核零残留
+  - page: 调度管理·事件工作台（W2 追加）
+    newRoute: /dispatch/events
+    action: 事件流转审计记录（按事件查详情抽屉）
+    kind: data
+    operationId: dispatch.event.audit
+    method: GET
+    path: /vdms/event/audit
+    params:
+      - eventId
+    response: "{code,msg,data:{dataList:[{id,event_id,action,from_state,to_state,operator_id,operator_name,reason,oper_time}]}}"
+    identity: session
+    readWrite: read
+    legacyCallSite: needs-evidence
+    status: contract-ready
+    note: |-
+      新增（事件工作台）：dispatch-service 实装、真库验证，按 eventId 取事件流转轨迹。
+      行字段是后端实际返回的数据库列名风格（下划线小写），前端按原列名取值，不做驼峰化
+  - page: 调度管理·事件工作台（W2 追加）
+    newRoute: /dispatch/events
+    action: 事件附件清单（按批次号查详情抽屉）
+    kind: data
+    operationId: dispatch.event.attachments
+    method: GET
+    path: /vdms/event/attachments
+    params:
+      - batchNum
+    response: "{code,msg,data:{dataList:[{Id,Batch_Num,File_Name,File_Suffixes,Path,From_User,Create_Time}]}}"
+    identity: session
+    readWrite: read
+    legacyCallSite: needs-evidence
+    status: contract-ready
+    note: |-
+      新增（事件工作台）：dispatch-service 实装、真库验证，按 batchNum 取该事件附件清单。
+      行字段来自 db.attachment，是后端实际返回的列名风格（首字母大写下划线），前端按原列名取值
+  - page: system/system-people.jsp
+    newRoute: /system/people
+    action: 启用人员
+    kind: data
+    operationId: system.user.enable
+    method: POST
+    path: /vdms/system/user/enable
+    params:
+      - userId
+    response: "{result,message?}"
+    identity: session
+    readWrite: write
+    legacyPath: needs-evidence
+    legacyHandler: needs-evidence
+    legacyCallSite: needs-evidence
+    status: contract-ready
+  - page: system/system-people.jsp
+    newRoute: /system/people
+    action: 删除人员（单条与批量共用）
+    kind: data
+    operationId: system.user.delete
+    method: POST
+    path: /vdms/system/user/delete
+    params:
+      - userId
+    response: "{result,message?}"
+    identity: session
+    readWrite: write
+    legacyPath: needs-evidence
+    legacyHandler: 无老处理器（UserManage_* 在 dhcc 平台）
+    legacyCallSite: needs-evidence
+    status: contract-ready
+    note: |-
+      ⇒ 该保护由前端实现，真库 sys_user ID=1 确有 Administrator 行。
+      后端语义：先清 sys_user_post 再删 sys_user（同事务），不碰 sys_group_member
+  - page: system/system-department.jsp
+    newRoute: /system/department
+    action: 删除部门（物理删）
+    kind: data
+    operationId: system.dept.delete
+    method: POST
+    path: /vdms/system/dept/delete
+    params:
+      - deptId
+    response: "{result,message?}"
+    identity: session
+    readWrite: write
+    legacyPath: needs-evidence
+    legacyHandler: 无老处理器（DeptManage_* 在 dhcc 平台）
+    legacyCallSite: needs-evidence
+    status: contract-ready
+    note: |-
+      （先数子部门、再 `SELECT COUNT(*) FROM sys_post WHERE DEPTID=?`，任一非 0 抛中文消息回 fail）。
+      nb4「部门不做物理删除」的说法作废，disable 与物理删是两条并存路径）
+  - page: bpm/identity/menu/index.jsp
+    newRoute: /system/menu
+    action: 菜单节点详情（右栏）
+    kind: data
+    operationId: system.menu.get
+    method: GET
+    path: /vdms/system/menu/get
+    params:
+      - menuId
+    response: 裸对象 MenuNode（查无=null）
+    identity: session
+    readWrite: read
+    legacyPath: needs-evidence
+    legacyHandler: 无老处理器（MenuManage_* 在 dhcc 平台）
+    legacyCallSite: needs-evidence
+    status: contract-ready
+  - page: bpm/identity/menu/index.jsp
+    newRoute: /system/menu
+    action: 新建/修改菜单
+    kind: data
+    operationId: system.menu.save
+    method: POST
+    path: /vdms/system/menu/save
+    params: []
+    body: application/json（MenuNode）
+    response: "{result,message?,menu}"
+    identity: session
+    readWrite: write
+    legacyPath: needs-evidence
+    legacyHandler: 无老处理器
+    legacyCallSite: needs-evidence
+    status: contract-ready
+    note: 表单字段清单是从 add.js/update.js 的 formValidator **反推**的，不是弹窗原文（弹窗 JSP 在仓外）
+  - page: bpm/identity/menu/index.jsp
+    newRoute: /system/menu
+    action: 删除菜单
+    kind: data
+    operationId: system.menu.delete
+    method: POST
+    path: /vdms/system/menu/delete
+    params:
+      - menuId
+    response: "{result,deleted}"
+    identity: session
+    readWrite: write
+    legacyPath: needs-evidence
+    legacyHandler: 无老处理器
+    legacyCallSite: needs-evidence
+    status: contract-ready
+    note: 前端对 PID='-1' 的 13 个顶级行加保护提示 —— 顶级 MENUNAME 直接参与 WriteAuthorizer 的
+  - page: bpm/identity/group/privsgroup/list.jsp
+    newRoute: /system/group
+    action: 禁用权限组（行内）
+    kind: data
+    operationId: system.group.disable
+    method: POST
+    path: /vdms/system/group/disable
+    params:
+      - groupId
+    response: "{result,message?}"
+    identity: session
+    readWrite: write
+    legacyPath: needs-evidence
+    legacyHandler: 无老处理器（GroupAction 在 dhcc 平台）
+    legacyCallSite: needs-evidence
+    status: contract-ready
+  - page: bpm/identity/group/privsgroup/list.jsp
+    newRoute: /system/group
+    action: 启用权限组（行内）
+    kind: data
+    operationId: system.group.enable
+    method: POST
+    path: /vdms/system/group/enable
+    params:
+      - groupId
+    response: "{result,message?}"
+    identity: session
+    readWrite: write
+    legacyPath: needs-evidence
+    legacyHandler: 无老处理器
+    legacyCallSite: needs-evidence
+    status: contract-ready
+  - page: 全局（门户左侧菜单）
+    newRoute: 非页面路由（登录后取菜单树）
+    action: 取当前用户可见菜单
+    kind: data
+    operationId: system.menu.my
+    method: GET
+    path: /vdms/system/menu/my
+    params: []
+    response: 裸数组 MenuNode[]
+    identity: session
+    readWrite: read
+    legacyPath: 老 LoginAction 按 privsType='G' 查菜单 + SystemController.go2System 过滤 systemPMenuId
+    legacyHandler: src/main/java/com/community/controller/system/
+    legacyCallSite: needs-evidence
+    status: contract-ready
+    gateway: 8180 已路由 /vdms/system/**
+    note: |-
+      **此前漏登记**：该端点早有真实消费方 —— auth-portal-service 的
+      （U / R→sys_role_member / D→sys_user_post→sys_post.DEPTID / G 嵌套展开 ≤16 层）
+  - page: bpm/identity/group/privsgroup/list.jsp
+    newRoute: /system/group
+    action: 权限组列表
+    kind: data
+    operationId: system.group.list
+    method: GET
+    path: /vdms/system/group/list
+    params:
+      - keyword
+      - groupType
+    response: 裸数组 GroupNode[]
+    identity: session
+    readWrite: read
+    legacyPath: needs-evidence
+    legacyHandler: 无老处理器（GroupAction 在 dhcc 平台）
+    legacyCallSite: needs-evidence
+    status: contract-ready
+    note: |-
+      与 /system/permission（权限设置）那条 group/list 的**唯一区别是带 groupType='0'**：
+      「权限设置」页必须传空（侧漏组/抢修班/稽查班/闸阀班/技术班的 GROUPTYPE 是拼音码，
+      它们正是模块授权用到的组，过滤掉就没授权入口了）
+  - page: bpm/identity/group/privsgroup/list.jsp
+    newRoute: /system/group
+    action: 删除权限组（工具条「删除」）
+    kind: data
+    operationId: system.group.delete
+    method: POST
+    path: /vdms/system/group/delete
+    params:
+      - groupIdString
+    response: "{result,message?,deleted?}"
+    identity: session
+    readWrite: write
+    legacyPath: needs-evidence
+    legacyHandler: needs-evidence
+    legacyCallSite: needs-evidence
+    status: contract-ready
+    gateway: 8180 已路由 /vdms/system/**
+    note: |-
+      同事务清 sys_group_member.GROUPID 与 sys_privs_menu(PRIVSID,TYPE='G')；
+      级联清关联是本仓自定口径（本库这 8 张表**一个外键都没有**，留孤儿关联会让授权页与
+      走查用途：临时测试组能真删干净 ⇒ 真库收尾零残留

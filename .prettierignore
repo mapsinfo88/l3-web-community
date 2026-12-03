@@ -1,0 +1,6 @@
+# 生成物不做格式化：prettier 一改排版，`contract:check` 就会判"与契约不同步"
+src/contracts-gen/
+dist/
+artifact/
+reports/
+pnpm-lock.yaml

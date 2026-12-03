@@ -1,0 +1,195 @@
+.gis-workspace {
+  --ink: #e6eefb;
+  --muted: #93a6c4;
+  --line: #26365c;
+  --panel: rgb(15 20 32 / 92%);
+  --bg: #0b1020;
+  --accent: #4d7fff;
+  --dock: 0px;
+
+  --fs-title: 13px;
+  --fs-body: 12px;
+  --fs-label: 11.5px;
+  --fs-text: 11px;
+  --fs-meta: 10.5px;
+  --fs-code: 10px;
+
+  --fs-num: 15px;
+
+  position: fixed;
+  inset: 0;
+  z-index: 1900;
+  color-scheme: dark;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--ink);
+
+  &__map {
+    position: absolute;
+    inset: 0 var(--dock) 0 0;
+    transition: right 0.2s ease;
+  }
+
+  &__maperror {
+    position: absolute;
+    top: 56px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 3;
+    max-width: 80vw;
+    padding: 10px 16px;
+    border: 1px solid #a04b4b;
+    border-radius: 8px;
+    background: rgb(42 20 20 / 92%);
+    color: #ffd7d7;
+    font-size: 13px;
+  }
+
+  :deep(.maplibregl-canvas-container.maplibregl-interactive) {
+    cursor: default;
+  }
+
+  &.is-pan-mode :deep(.maplibregl-canvas-container.maplibregl-interactive) {
+    cursor: grab;
+
+    &:active {
+      cursor: grabbing;
+    }
+  }
+
+  &.is-measure-mode :deep(.maplibregl-canvas-container.maplibregl-interactive) {
+    cursor: crosshair;
+  }
+
+  &.is-analysis-mode
+    :deep(.maplibregl-canvas-container.maplibregl-interactive) {
+    cursor: pointer;
+  }
+}
+
+.gis-bar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: var(--tb-h, 43px);
+  padding: 0 12px;
+  background: var(--tb-bg);
+  border-bottom: 1px solid var(--tb-line, var(--line));
+  font:
+    13px/1.5 var(--tb-font),
+    -apple-system,
+    "Segoe UI",
+    "Microsoft YaHei",
+    sans-serif;
+  backdrop-filter: blur(6px);
+
+  &__hint {
+    color: var(--muted);
+    font-size: 12px;
+  }
+
+  &__spacer {
+    flex: 1;
+  }
+}
+
+.gis-bar-tabs {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.gis-mode {
+  display: inline-flex;
+  align-items: center;
+  height: var(--tb-chip-h, 26px);
+  padding: 0 9px;
+  color: var(--muted);
+  font-size: var(--tb-fs-body, 12px);
+  border: 1px solid var(--line);
+  border-radius: var(--tb-radius, 7px);
+  background: rgb(38 54 92 / 35%);
+}
+
+.gis-side-stack {
+  position: absolute;
+  right: calc(var(--dock) + 12px);
+  bottom: 40px;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+  pointer-events: none;
+
+  > * {
+    pointer-events: auto;
+  }
+}
+
+.gis-workspace.is-query-result :deep(.gis-tools) {
+  left: calc(var(--query-drawer-w, 540px) + 12px);
+  transition: left 0.18s ease;
+}
+
+.gis-foot {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  z-index: 3;
+  padding: 6px 14px;
+  font-size: 11px;
+  color: var(--muted);
+  background: var(--panel);
+  border-top: 1px solid var(--line);
+
+  code {
+    color: var(--ink);
+  }
+
+  &__hint {
+    margin-left: 8px;
+    color: var(--accent);
+  }
+}
+
+.gis-workspace {
+  :deep(.maplibregl-ctrl-bottom-right) {
+    right: 12px;
+    bottom: 44px;
+  }
+
+  :deep(.maplibregl-ctrl-group) {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    backdrop-filter: blur(6px);
+
+    button + button {
+      border-top: 1px solid var(--line);
+    }
+
+    .maplibregl-ctrl-icon {
+      filter: invert(0.85);
+    }
+  }
+
+  :deep(.maplibregl-ctrl-group:not(:empty)) {
+    box-shadow: 0 2px 10px rgb(0 0 0 / 45%);
+  }
+
+  :deep(.maplibregl-ctrl-scale) {
+    border-color: var(--ink);
+    background: rgb(15 20 32 / 72%);
+    color: var(--ink);
+    font-size: 11px;
+    line-height: 16px;
+    padding: 0 6px;
+  }
+}

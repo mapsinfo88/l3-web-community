@@ -1,0 +1,220 @@
+@mixin l3-controls-root {
+  .el-button {
+    height: var(--l3-control-height);
+    padding: 0 var(--l3-space-3);
+    font-size: var(--l3-font-body);
+    font-weight: var(--l3-weight-body);
+    border-radius: var(--l3-radius-md);
+
+    &:focus-visible {
+      outline: 2px solid var(--l3-color-primary);
+      outline-offset: 2px;
+    }
+
+    &.is-disabled {
+      opacity: var(--l3-opacity-disabled);
+      cursor: not-allowed;
+    }
+  }
+
+  .el-button--small {
+    height: var(--l3-control-height-small);
+    padding: 0 var(--l3-space-2);
+  }
+
+  .el-button--large {
+    height: var(--l3-control-height-large);
+    padding: 0 var(--l3-space-4);
+  }
+
+  .el-button.is-link,
+  .el-button.is-text {
+    height: auto;
+    padding: 0;
+    background: transparent;
+    border-color: transparent;
+  }
+
+  .l3-icon-btn {
+    width: var(--l3-control-height);
+    padding: 0;
+  }
+
+  .wb-actions,
+  .l3-actions,
+  .el-dialog__footer,
+  .wb-drawer__foot,
+  .l3-table__ops {
+    .el-button + .el-button {
+      margin-left: 0;
+    }
+  }
+
+  .l3-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--l3-space-2);
+  }
+
+  .l3-table.el-table {
+    font-size: var(--l3-font-body);
+
+    th.el-table__cell {
+      height: var(--l3-table-header-height);
+      padding: 0;
+      font-size: var(--l3-font-caption);
+      font-weight: 600;
+      color: var(--l3-color-text);
+      background: var(--l3-color-bg-subtle);
+    }
+
+    .cell.l3-table__num {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .l3-table__ops {
+      display: inline-flex;
+      gap: var(--l3-space-2);
+      align-items: center;
+      justify-content: flex-end;
+      width: 100%;
+    }
+  }
+
+  .el-input__wrapper,
+  .el-select__wrapper,
+  .el-input-number {
+    min-height: var(--l3-control-height);
+    font-size: var(--l3-font-body);
+    border-radius: var(--l3-radius-md);
+  }
+
+  .el-input--small .el-input__wrapper,
+  .el-select--small .el-select__wrapper {
+    min-height: var(--l3-control-height-small);
+  }
+
+  .el-form-item__label {
+    font-size: var(--l3-font-caption);
+    font-weight: var(--l3-weight-body);
+    color: var(--l3-color-text-secondary);
+  }
+
+  .el-form-item__error {
+    padding-top: var(--l3-space-1);
+    font-size: var(--l3-font-caption);
+    color: var(--l3-color-danger);
+  }
+
+  .el-input__prefix .el-icon {
+    color: var(--l3-color-text-placeholder);
+  }
+
+  .el-checkbox__label,
+  .el-radio__label,
+  .el-switch__label {
+    font-size: var(--l3-font-body);
+  }
+
+  .l3-form-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: var(--l3-space-3) var(--l3-space-4);
+  }
+
+  .l3-card {
+    padding: var(--l3-space-4);
+    background: var(--l3-color-bg);
+    border: 1px solid var(--l3-color-border);
+    border-radius: var(--l3-radius-md);
+  }
+
+  .l3-card__title {
+    margin: 0 0 var(--l3-space-3);
+    padding-left: var(--l3-space-3);
+    font-size: var(--l3-font-card-title);
+    font-weight: 600;
+    border-left: var(--l3-border-accent) solid var(--l3-color-primary);
+  }
+}
+
+@mixin l3-modal-root {
+  @include l3-controls-root;
+
+  font-size: var(--l3-font-body);
+
+  .el-dialog__title,
+  .el-drawer__title {
+    font-size: var(--l3-font-card-title);
+    font-weight: 600;
+  }
+
+  .el-dialog__body,
+  .el-drawer__body {
+    font-size: var(--l3-font-body);
+    line-height: var(--l3-line-height);
+  }
+
+  .el-dialog__footer {
+    display: flex;
+    gap: var(--l3-space-2);
+    justify-content: flex-end;
+    padding-top: var(--l3-space-3);
+  }
+
+  .l3-action-dialog__fields {
+    display: flex;
+    flex-direction: column;
+    gap: var(--l3-space-3);
+    margin-top: var(--l3-space-3);
+  }
+
+  .l3-action-dialog__field {
+    display: flex;
+    flex-direction: column;
+    gap: var(--l3-space-2);
+  }
+
+  .l3-action-dialog__label {
+    font-size: var(--l3-font-caption);
+    font-weight: 600;
+    color: var(--l3-color-text);
+  }
+
+  .l3-action-dialog__hint {
+    font-size: var(--l3-font-caption);
+    color: var(--l3-color-text-secondary);
+  }
+
+  .l3-action-dialog__preview {
+    margin-top: var(--l3-space-3);
+
+    pre {
+      margin: var(--l3-space-1) 0 0;
+      padding: var(--l3-space-2) var(--l3-space-3);
+      overflow-x: auto;
+      font-size: var(--l3-font-caption);
+      line-height: 1.5;
+      white-space: pre-wrap;
+      word-break: break-all;
+      background: var(--l3-color-bg-subtle);
+      border-radius: var(--l3-radius-md);
+    }
+  }
+
+  .l3-action-dialog__error {
+    margin: var(--l3-space-3) 0 0;
+    font-size: var(--l3-font-body);
+    color: var(--l3-color-danger);
+  }
+}
+
+body .l3-controls {
+  @include l3-controls-root;
+}
+
+body .l3-dialog,
+body .l3-drawer {
+  @include l3-modal-root;
+}

@@ -1,0 +1,3704 @@
+openapi: 3.0.3
+info:
+  title: L3 BPM API（流程设计器 + 定义管理 + 办理人 + 实例干预 + 任务中心 + 会签 + 分类/代理/催办 35 条）
+  version: 0.2.0-flow7
+  description: L3 BPM API（流程设计器 + 定义管理 + 办理人 + 实例干预 + 任务中心 + 会签 + 分类/代理/催办 35 条）
+servers:
+  - url: /
+    description: 同源部署（接口走 /vdms）；/vdms/bpm/design/** 经 api-gateway 8180 分流 bpm-adapter 8186
+tags:
+  - name: bpm-design
+    description: 流程设计器（定义读写 + 运行实例 + 能力清单，–3）
+  - name: bpm-runtime
+    description: 任务中心（待办/已办/我发起/我参与 + 签收/办理/转办，）
+x-l3-origin: new
+components:
+  schemas:
+    FormBindingView:
+      type: object
+      required:
+        - versionId
+        - nodeId
+        - formId
+      properties:
+        versionId:
+          type: string
+        nodeId:
+          type: string
+        formId:
+          type: string
+        updatedAt:
+          type: string
+          nullable: true
+        updatedBy:
+          type: string
+          nullable: true
+    FormBindingViews:
+      type: object
+      required:
+        - versionId
+        - bindings
+      properties:
+        versionId:
+          type: string
+        bindings:
+          type: array
+          items:
+            $ref: "#/components/schemas/FormBindingView"
+    FormBindingSaveRequest:
+      type: object
+      required:
+        - nodeId
+        - formId
+      properties:
+        nodeId:
+          type: string
+        formId:
+          type: string
+          description: 新表单 id；空串表示清除该节点绑定
+    FormBindingViewSave:
+      type: object
+      required:
+        - versionId
+        - nodeId
+        - formId
+      properties:
+        versionId:
+          type: string
+        nodeId:
+          type: string
+        formId:
+          type: string
+        updatedBy:
+          type: string
+          nullable: true
+    FormBindingDeleted:
+      type: object
+      required:
+        - versionId
+        - nodeId
+        - deleted
+      properties:
+        versionId:
+          type: string
+        nodeId:
+          type: string
+        deleted:
+          type: boolean
+    Unauthorized:
+      type: object
+      properties:
+        code:
+          type: integer
+          enum:
+            - 1
+        msg:
+          type: string
+        data:
+          nullable: true
+    BpmDefinitionRow:
+      type: object
+      description: bpm_definition_version left join bpm_definition 的一行（列名为后端驼峰别名）
+      properties:
+        versionId:
+          type: string
+        version:
+          type: string
+          nullable: true
+        defId:
+          type: string
+          nullable: true
+        subject:
+          type: string
+          nullable: true
+        typeId:
+          type: string
+          nullable: true
+          description: bpm_definition.TYPEID（流程分类）
+        typeName:
+          type: string
+          nullable: true
+          description: bpm_def_type.TYPENAME
+        description:
+          type: string
+          nullable: true
+        deployStatus:
+          type: string
+          nullable: true
+          description: 1=已部署、0=未部署（设计器只应编辑已部署记录）
+        disableStatus:
+          type: string
+          nullable: true
+          description: 1=启用、0=停用
+        createTime:
+          type: string
+          nullable: true
+          description: yyyy-MM-dd
+        updateTime:
+          type: string
+          nullable: true
+          description: yyyy-MM-dd
+        updateUserId:
+          type: string
+          nullable: true
+        actDefKey:
+          type: string
+          nullable: true
+        actDefId:
+          type: string
+          nullable: true
+        activeVersionId:
+          type: string
+          nullable: true
+          description: 仅「当前启动版本」那一行有值；同流程其它版本为 null
+        xmlBytes:
+          type: integer
+    BpmDefinitionListData:
+      type: object
+      properties:
+        dataList:
+          type: array
+          items:
+            $ref: "#/components/schemas/BpmDefinitionRow"
+        pageNo:
+          type: integer
+        pageSize:
+          type: integer
+        total:
+          type: integer
+        pages:
+          type: integer
+    BpmDefinitionListEnvelope:
+      type: object
+      properties:
+        code:
+          type: integer
+          enum:
+            - 0
+            - 1
+        msg:
+          type: string
+        data:
+          allOf:
+            - $ref: "#/components/schemas/BpmDefinitionListData"
+          nullable: true
+    BpmDefinitionXmlData:
+      type: object
+      properties:
+        versionId:
+          type: string
+        version:
+          type: string
+          nullable: true
+        defId:
+          type: string
+          nullable: true
+        subject:
+          type: string
+          nullable: true
+        description:
+          type: string
+          nullable: true
+        deployStatus:
+          type: string
+          nullable: true
+        disableStatus:
+          type: string
+          nullable: true
+        updateTime:
+          type: string
+          nullable: true
+        actDefId:
+          type: string
+          nullable: true
+        xml:
+          type: string
+          description: BPMN 2.0 原文（喂 bpmn-js importXML）
+        xmlBytes:
+          type: integer
+    BpmDefinitionXmlEnvelope:
+      type: object
+      properties:
+        code:
+          type: integer
+          enum:
+            - 0
+            - 1
+        msg:
+          type: string
+        data:
+          allOf:
+            - $ref: "#/components/schemas/BpmDefinitionXmlData"
+          nullable: true
+    BpmSaveResult:
+      type: object
+      properties:
+        versionId:
+          type: string
+        xmlBytes:
+          type: integer
+        nodeCount:
+          type: integer
+          description: 引擎解析到的节点数（不是 XML 元素总数）
+        startId:
+          type: string
+          nullable: true
+        processName:
+          type: string
+          nullable: true
+        warnings:
+          type: array
+          items:
+            type: string
+          description: 非阻断警告（并行分叉、无出口流等）；空数组=无
+    BpmSaveEnvelope:
+      type: object
+      properties:
+        code:
+          type: integer
+          enum:
+            - 0
+            - 1
+        msg:
+          type: string
+        data:
+          allOf:
+            - $ref: "#/components/schemas/BpmSaveResult"
+          nullable: true
+          description: 成功时有值；校验失败（code=1）为 null
+    BpmTask:
+      type: object
+      properties:
+        taskId:
+          type: string
+        taskName:
+          type: string
+          nullable: true
+        taskDefKey:
+          type: string
+          nullable: true
+        assignee:
+          type: string
+          nullable: true
+        createTime:
+          type: string
+          nullable: true
+    BpmInstanceRow:
+      type: object
+      description: 运行中的流程实例（END_TIME_ 为空）；并行实例会有多个当前节点与多条任务
+      properties:
+        processInstanceId:
+          type: string
+        businessKey:
+          type: string
+          nullable: true
+        procDefId:
+          type: string
+        processName:
+          type: string
+          nullable: true
+        startTime:
+          type: string
+          nullable: true
+        startUserId:
+          type: string
+          nullable: true
+        startActId:
+          type: string
+          nullable: true
+        currentActIds:
+          type: array
+          items:
+            type: string
+          description: act_ru_execution.ACT_ID_ 去重列表；与 BPMN 节点 id 同值，逐个 addMarker
+        currentActId:
+          type: string
+          nullable: true
+          description: 保留第一个，兼容单节点用法
+        tasks:
+          type: array
+          items:
+            $ref: "#/components/schemas/BpmTask"
+        taskId:
+          type: string
+          nullable: true
+        taskName:
+          type: string
+          nullable: true
+        taskDefKey:
+          type: string
+          nullable: true
+        assignee:
+          type: string
+          nullable: true
+        taskCreateTime:
+          type: string
+          nullable: true
+    BpmInstanceListData:
+      type: object
+      properties:
+        dataList:
+          type: array
+          items:
+            $ref: "#/components/schemas/BpmInstanceRow"
+        pageNo:
+          type: integer
+        pageSize:
+          type: integer
+        total:
+          type: integer
+        pages:
+          type: integer
+    BpmInstanceListEnvelope:
+      type: object
+      properties:
+        code:
+          type: integer
+          enum:
+            - 0
+            - 1
+        msg:
+          type: string
+        data:
+          allOf:
+            - $ref: "#/components/schemas/BpmInstanceListData"
+          nullable: true
+    BpmConditionExpression:
+      type: object
+      properties:
+        supported:
+          type: string
+          description: 引擎支持的表达式形态
+        unsupported:
+          type: string
+          description: 不支持的写法；识别不了的表达式按 false 处理（fail-closed）
+    BpmCapabilitiesData:
+      type: object
+      properties:
+        engine:
+          type: string
+        level:
+          type: string
+        supportedNodes:
+          type: array
+          items:
+            type: string
+          description: 顺序即调色板建议顺序；后端升 L1/L2 后自动增加，前端不得硬编码
+        nodeSemantics:
+          type: object
+          additionalProperties:
+            type: string
+        rejectedNodes:
+          type: array
+          items:
+            type: string
+        limits:
+          type: object
+          additionalProperties:
+            type: string
+        conditionExpression:
+          $ref: "#/components/schemas/BpmConditionExpression"
+        maxXmlBytes:
+          type: integer
+    BpmCapabilitiesEnvelope:
+      type: object
+      properties:
+        code:
+          type: integer
+          enum:
+            - 0
+            - 1
+        msg:
+          type: string
+        data:
+          allOf:
+            - $ref: "#/components/schemas/BpmCapabilitiesData"
+          nullable: true
+    BpmAdminEnvelope:
+      type: object
+      description: 定义管理 5 条的统一信封：成功 code=0，业务失败 code=1 且 data 可能带上下文
+      properties:
+        code:
+          type: integer
+          enum:
+            - 0
+            - 1
+        msg:
+          type: string
+        data:
+          type: object
+          additionalProperties: true
+          nullable: true
+    BpmCategoryRow:
+      type: object
+      description: bpm_def_type 的一行；parentId=-1 为顶层
+      properties:
+        typeId:
+          type: string
+        parentId:
+          type: string
+          nullable: true
+        typeName:
+          type: string
+          nullable: true
+        description:
+          type: string
+          nullable: true
+        definitionCount:
+          type: integer
+          description: 该分类下的流程定义数（bpm_definition.TYPEID）
+    BpmAgentRule:
+      type: object
+      description: 代理授权规则（sys_user_agent + sys_user_agent_version）
+      properties:
+        agentId:
+          type: string
+        startTime:
+          type: string
+          description: yyyy-MM-dd HH:mm:ss
+        endTime:
+          type: string
+          description: yyyy-MM-dd HH:mm:ss
+        agentUserIds:
+          type: array
+          items:
+            type: string
+        agentNames:
+          type: array
+          items:
+            type: string
+        enabled:
+          type: boolean
+        global:
+          type: boolean
+          description: true=全部流程；false=仅 versionIds 列出的版本
+        activeNow:
+          type: boolean
+          description: 启用且当前时间在起止范围内
+        versionIds:
+          type: array
+          items:
+            type: string
+        versionLabels:
+          type: array
+          items:
+            type: string
+        createTime:
+          type: string
+          nullable: true
+        updateTime:
+          type: string
+          nullable: true
+    BpmAgentTaskRow:
+      type: object
+      description: 代理相关待办（act_ru_task + 流程实例）
+      properties:
+        taskId:
+          type: string
+        taskName:
+          type: string
+          nullable: true
+        taskDefKey:
+          type: string
+          nullable: true
+        assignee:
+          type: string
+          nullable: true
+        originalUserName:
+          type: string
+          nullable: true
+        processInstanceId:
+          type: string
+          nullable: true
+        processName:
+          type: string
+          nullable: true
+        businessKey:
+          type: string
+          nullable: true
+        createTime:
+          type: string
+          nullable: true
+        agentNames:
+          type: array
+          description: 仅「我代理出去的任务」返回
+          items:
+            type: string
+    BpmAgentLogRow:
+      type: object
+      description: 代理办理留痕（bpm_task_agentlog）
+      properties:
+        id:
+          type: string
+        taskId:
+          type: string
+          nullable: true
+        taskName:
+          type: string
+          nullable: true
+        processInstanceId:
+          type: string
+          nullable: true
+        processName:
+          type: string
+          nullable: true
+        originalUserId:
+          type: string
+          nullable: true
+        originalUserName:
+          type: string
+          nullable: true
+        agentUserId:
+          type: string
+          nullable: true
+        agentUserName:
+          type: string
+          nullable: true
+        agentType:
+          type: string
+          nullable: true
+        agentAllocationTime:
+          type: string
+          nullable: true
+paths:
+  /vdms/bpm/design/definitions:
+    get:
+      operationId: bpm.design.definitions
+      tags:
+        - bpm-design
+      summary: 流程定义列表（分页，含部署/停用状态与 XML 字节数）
+      description: |-
+        读 bpm_definition_version left join bpm_definition。固定排序 CREATETIME desc, VERSIONID desc；
+        pageNo 从 1 起，pageSize 默认 20、上限 200。keyword 模糊匹配 VERSIONID/DEFID/SUBJECT/DESCRIPTION/ACTDEFKEY
+      x-l3-origin: new
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-evidence: bpm-adapter-service/src/main/java/community/bpmadapter/web/BpmDesignController.java
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-note: 实现语义以接口定义为准
+      parameters:
+        - name: keyword
+          in: query
+          required: false
+          schema:
+            type: string
+          description: 模糊匹配 VERSIONID / DEFID / SUBJECT / DESCRIPTION / ACTDEFKEY
+        - name: deployStatus
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - "0"
+              - "1"
+          description: 1=已部署、0=未部署；不传=全部
+        - name: typeId
+          in: query
+          required: false
+          schema:
+            type: string
+          description: 按流程分类过滤（bpm_definition.TYPEID）；不传=全部分类
+        - name: pageNo
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 1
+            minimum: 1
+        - name: pageSize
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 20
+            minimum: 1
+            maximum: 200
+      responses:
+        "200":
+          description: '{code:0,msg:"",data:{dataList,pageNo,pageSize,total,pages}}'
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BpmDefinitionListEnvelope"
+              examples:
+                成功:
+                  value:
+                    code: 0
+                    msg: ""
+                    data:
+                      dataList:
+                        - versionId: 7bf8e60d-41fd-426e-a6df-bbf77adb560b
+                          version: "5"
+                          defId: def-0001
+                          subject: 测漏流程
+                          description: 测漏 v5
+                          deployStatus: "1"
+                          disableStatus: "1"
+                          createTime: "2026-10-01"
+                          updateTime: "2026-11-02"
+                          updateUserId: demo-user
+                          actDefKey: actdef-355ace2c-e5c6-def3-1da9-3d811c9c0e94
+                          actDefId: actdef-355ace2c-e5c6-def3-1da9-3d811c9c0e94
+                          xmlBytes: 19596
+                      pageNo: 1
+                      pageSize: 20
+                      total: 18
+                      pages: 1
+                查无:
+                  value:
+                    code: 0
+                    msg: ""
+                    data:
+                      dataList: []
+                      pageNo: 1
+                      pageSize: 20
+                      total: 0
+                      pages: 0
+        "401":
+          description: Bearer 缺失/过期/伪造/已吊销
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Unauthorized"
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已失效
+                    data: null
+    post:
+      operationId: bpm.design.createDefinition
+      tags:
+        - bpm-design
+      summary: 新建流程定义（同时落首个版本）
+      description: |-
+        新增。补的是「只能改 18 条、不能新建」的缺口。
+        xml 省略时服务端生成「start → userTask → end」最小模板；生成后首版自动置为已部署并绑定为启动版本
+      x-l3-origin: new
+      x-l3-read-write: write
+      x-l3-identity: session
+      x-l3-evidence: bpm-adapter-service/src/main/java/community/bpmadapter/admin/BpmDefinitionAdminService.java
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-note: 新定义没有旧版本要保护，首版直接 deployed + 绑定为启动版本；后续版本的生效必须走 activate
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - subject
+              properties:
+                subject:
+                  type: string
+                  maxLength: 50
+                description:
+                  type: string
+                  maxLength: 1000
+                typeId:
+                  type: string
+                  description: 可选，须存在于 bpm_def_type
+                xml:
+                  type: string
+                  description: 可选；省略则用服务端最小模板
+            examples:
+              sample:
+                value:
+                  subject: 流量计校验流程
+                  description: 新建示例
+      responses:
+        "200":
+          description: 成功 code=0；参数不合法 code=1 且不落库
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BpmAdminEnvelope"
+              examples:
+                成功:
+                  value:
+                    code: 0
+                    msg: ""
+                    data:
+                      defId: def1a2b3c4d-11112222-3333-4444-5555-666677778888
+                      versionId: 9f1c2b3a-4d5e-4f60-8a9b-0c1d2e3f4a5b
+                      version: "1"
+                      actDefId: 3c4d5e6f-7a8b-4c9d-9e0f-1a2b3c4d5e6f
+                      xmlBytes: 812
+                名称为空:
+                  value:
+                    code: 1
+                    msg: 流程名称不能为空
+                    data: null
+        "401":
+          description: Bearer 缺失/过期/伪造/已吊销
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Unauthorized"
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已失效
+                    data: null
+  /vdms/bpm/design/definitions/{versionId}/xml:
+    get:
+      operationId: bpm.design.definitionXml
+      tags:
+        - bpm-design
+      summary: 取单条 BPMN 2.0 原文（喂 bpmn-js importXML）
+      description: 返回 bpm_definition_version.DEFXML 原文。该列为空（未部署或仅草稿）时返回 {code:1,msg:"...DEFXML 为空..."}
+      x-l3-origin: new
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-evidence: bpm-adapter-service/src/main/java/community/bpmadapter/web/BpmDesignController.java
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-note: 实现语义以接口定义为准
+      parameters:
+        - name: versionId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: '{code:0,msg:"",data:{versionId,version,defId,subject,deployStatus,disableStatus,updateTime,actDefId,xml,xmlBytes}}；失败：{code:1,msg,data:null}'
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BpmDefinitionXmlEnvelope"
+              examples:
+                成功:
+                  value:
+                    code: 0
+                    msg: ""
+                    data:
+                      versionId: 7bf8e60d-41fd-426e-a6df-bbf77adb560b
+                      version: "5"
+                      defId: def-0001
+                      subject: 测漏流程
+                      description: 测漏 v5
+                      deployStatus: "1"
+                      disableStatus: "1"
+                      updateTime: "2026-11-02"
+                      actDefId: actdef-355ace2c-e5c6-def3-1da9-3d811c9c0e94
+                      xml: |-
+                        <?xml version="1.0" encoding="UTF-8"?>
+                        <definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL" targetNamespace="http://community/sample">
+                          <process id="sampleProcess" name="示例流程" isExecutable="true">
+                            <startEvent id="StartEvent_1" />
+                            <userTask id="UserTask_1" name="处理" />
+                            <endEvent id="EndEvent_1" />
+                            <sequenceFlow id="Flow_1" sourceRef="StartEvent_1" targetRef="UserTask_1" />
+                            <sequenceFlow id="Flow_2" sourceRef="UserTask_1" targetRef="EndEvent_1" />
+                          </process>
+                        </definitions>
+                      xmlBytes: 512
+                DEFXML为空:
+                  value:
+                    code: 1
+                    msg: 流程定义 7bf8e60d-41fd-426e-a6df-bbf77adb560b 的 DEFXML 为空（未部署或仅有草稿）
+                    data: null
+        "401":
+          description: Bearer 缺失/过期/伪造/已吊销
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Unauthorized"
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已失效
+                    data: null
+    post:
+      operationId: bpm.design.saveDefinitionXml
+      tags:
+        - bpm-design
+      summary: 保存 BPMN 2.0 原文（校验 → 落库 → 清引擎缓存）
+      description: |-
+        **保存即生效**：只写 DEFXML + UPDATETIME + UPDATEUSERID，不写 TEMPDEFXML。 落库前强制校验（失败返回 code:1 且不落库）：XML 可解析、存在 startEvent、无引擎白名单外节点
+        （以 capabilities 为唯一真源）。成功后清本进程定义缓存，运行中实例下次 complete 用新定义。
+        上限 5MB。成功响应含 warnings（非阻断）：单层并行限制、节点无出口流等
+      x-l3-origin: new
+      x-l3-read-write: write
+      x-l3-identity: session
+      x-l3-evidence: bpm-adapter-service/src/main/java/community/bpmadapter/web/BpmDesignController.java
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-note: 实现语义以接口定义为准
+      parameters:
+        - name: versionId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - xml
+              properties:
+                xml:
+                  type: string
+                  description: BPMN 2.0 XML 原文（bpmn-js saveXML 输出可直接提交）
+            examples:
+              sample:
+                value:
+                  xml: <?xml version="1.0" encoding="UTF-8"?><definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL" targetNamespace="http://community/sample"><process id="sampleProcess" name="示例流程" isExecutable="true"><startEvent id="StartEvent_1" /><userTask id="UserTask_1" name="处理" /><endEvent id="EndEvent_1" /><sequenceFlow id="Flow_1" sourceRef="StartEvent_1" targetRef="UserTask_1" /><sequenceFlow id="Flow_2" sourceRef="UserTask_1" targetRef="EndEvent_1" /></process></definitions>
+      responses:
+        "200":
+          description: 成功：{code:0,msg:"",data:{versionId,xmlBytes,nodeCount,startId,processName,warnings}}；失败：{code:1,msg,data:null}
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BpmSaveEnvelope"
+              examples:
+                成功:
+                  value:
+                    code: 0
+                    msg: ""
+                    data:
+                      versionId: 7bf8e60d-41fd-426e-a6df-bbf77adb560b
+                      xmlBytes: 512
+                      nodeCount: 3
+                      startId: StartEvent_1
+                      processName: 示例流程
+                      warnings: []
+                成功含警告:
+                  value:
+                    code: 0
+                    msg: ""
+                    data:
+                      versionId: 7bf8e60d-41fd-426e-a6df-bbf77adb560b
+                      xmlBytes: 768
+                      nodeCount: 5
+                      startId: StartEvent_1
+                      processName: 示例流程
+                      warnings:
+                        - 节点 UserTask_9（userTask 未命名）没有出口流，流程推进到此处会报错
+                含不支持节点:
+                  value:
+                    code: 1
+                    msg: BPMN 含引擎不支持的节点，已拒绝落库：subProcess(id=sub1,name=子流程A)。当前引擎仅支持 startEvent / userTask / exclusiveGateway / inclusiveGateway / parallelGateway / endEvent（详见 GET /vdms/bpm/design/capabilities）
+                    data: null
+                缺startEvent:
+                  value:
+                    code: 1
+                    msg: BPMN 缺少 startEvent，引擎无法启动该流程，已拒绝落库
+                    data: null
+        "401":
+          description: Bearer 缺失/过期/伪造/已吊销
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Unauthorized"
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已失效
+                    data: null
+  /vdms/bpm/design/instances:
+    get:
+      operationId: bpm.design.instances
+      tags:
+        - bpm-design
+      summary: 运行中的流程实例（含当前节点，供 viewer 叠色）
+      description: |-
+        只列 END_TIME_ 为空的实例。currentActIds 来自 act_ru_execution.ACT_ID_，与 BPMN 节点 id 同值；
+        并行实例会有多个值，前端应逐个 addMarker。currentActId 保留第一个用于单节点场景
+      x-l3-origin: new
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-evidence: bpm-adapter-service/src/main/java/community/bpmadapter/web/BpmDesignController.java
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-note: 设计器实例监控；补的是新门户无法在流程图上看到当前活动节点的缺口
+      parameters:
+        - name: versionId
+          in: query
+          required: false
+          schema:
+            type: string
+          description: 只列该流程版本的实例；不传=全部
+        - name: pageNo
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 1
+            minimum: 1
+        - name: pageSize
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 20
+            minimum: 1
+            maximum: 200
+      responses:
+        "200":
+          description: '{code:0,msg:"",data:{dataList,pageNo,pageSize,total,pages}}；versionId 不存在时 code:1'
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BpmInstanceListEnvelope"
+              examples:
+                成功:
+                  value:
+                    code: 0
+                    msg: ""
+                    data:
+                      dataList:
+                        - processInstanceId: 6f1c2d9a-3b4e-4a6f-9c1d-2e3f4a5b6c7d
+                          businessKey: leak-0001
+                          procDefId: sampleProcess:5:123
+                          processName: 示例流程
+                          startTime: "2026-11-02 10:00:00"
+                          startUserId: demo-user
+                          startActId: StartEvent_1
+                          currentActIds:
+                            - UserTask_1
+                            - UserTask_2
+                          currentActId: UserTask_1
+                          tasks:
+                            - taskId: task-0001
+                              taskName: 处理
+                              taskDefKey: UserTask_1
+                              assignee: demo-user
+                              createTime: "2026-11-02 10:00:00"
+                            - taskId: task-0002
+                              taskName: 复核
+                              taskDefKey: UserTask_2
+                              assignee: demo-user
+                              createTime: "2026-11-02 10:00:00"
+                          taskId: task-0001
+                          taskName: 处理
+                          taskDefKey: UserTask_1
+                          assignee: demo-user
+                          taskCreateTime: "2026-11-02 10:00:00"
+                      pageNo: 1
+                      pageSize: 20
+                      total: 1
+                      pages: 1
+                查无:
+                  value:
+                    code: 0
+                    msg: ""
+                    data:
+                      dataList: []
+                      pageNo: 1
+                      pageSize: 20
+                      total: 0
+                      pages: 0
+                版本不存在:
+                  value:
+                    code: 1
+                    msg: 流程定义不存在：7bf8e60d-41fd-426e-a6df-bbf77adb560b
+                    data: null
+        "401":
+          description: Bearer 缺失/过期/伪造/已吊销
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Unauthorized"
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已失效
+                    data: null
+  /vdms/bpm/design/capabilities:
+    get:
+      operationId: bpm.design.capabilities
+      tags:
+        - bpm-design
+      summary: 引擎能力清单（前端据此生成调色板与校验规则，唯一真源）
+      description: |-
+        后端保存时有同一份白名单（不支持的节点直接拒绝落库），此端点把它暴露成数据。
+        supportedNodes 顺序即调色板建议顺序；后端升级 L1/L2 后清单自动变化，前端不得硬编码
+      x-l3-origin: new
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-evidence: bpm-adapter-service/src/main/java/community/bpmadapter/engine/BpmnCapabilities.java
+      x-l3-legacy-call-site: 无（新增端点）
+      x-l3-note: 避免前后端各写一份节点白名单而漂移；补的是设计器能力协商接口缺口
+      responses:
+        "200":
+          description: '{code:0,msg:"",data:{engine,level,supportedNodes,nodeSemantics,rejectedNodes,limits,conditionExpression,maxXmlBytes}}'
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BpmCapabilitiesEnvelope"
+              examples:
+                成功:
+                  value:
+                    code: 0
+                    msg: ""
+                    data:
+                      engine: l3-mini-bpmn
+                      level: L4-1（单层并行）
+                      supportedNodes:
+                        - startEvent
+                        - userTask
+                        - exclusiveGateway
+                        - inclusiveGateway
+                        - parallelGateway
+                        - endEvent
+                      nodeSemantics:
+                        startEvent: 流程唯一入口，必须有且仅有一个（取 process 直接子元素里的第一个）
+                        userTask: 用户任务，推进时在 act_ru_task 建待办；并行时会有多条待办同时存在
+                        exclusiveGateway: 排他网关：按条件取第一条命中分支；都不命中则走无条件默认流；都不满足则报错
+                        inclusiveGateway: 包容网关：分叉时取所有条件为真的出口并行执行（都不真则走默认流）；汇合时等所有 token 到齐
+                        parallelGateway: 并行网关：分叉时全部出口并行执行（不看条件）；汇合时等所有 token 到齐
+                        endEvent: 结束事件：该 token 结束；实例内所有 token 都结束才关闭实例
+                      rejectedNodes:
+                        - subProcess
+                        - adHocSubProcess
+                        - transaction
+                        - callActivity
+                        - multiInstanceLoopCharacteristics
+                        - complexBehaviorDefinition
+                        - 其它 Task 类型（serviceTask/scriptTask/sendTask/receiveTask/manualTask/businessRuleTask/task）
+                        - 中间事件与边界事件（intermediateCatchEvent/intermediateThrowEvent/boundaryEvent）
+                        - 其它网关（eventBasedGateway/complexGateway）
+                        - 所有事件定义（*EventDefinition：message/timer/signal/error/terminate/…）
+                      limits:
+                        parallel: 只支持单层并行：分支内再分叉（嵌套）会在运行时抛错；先后串联的多个并行块不受影响
+                        multiToken: 并行分叉后一次 complete 可能产生多个后续任务；响应里 taskId 取第一个，taskIds/tasks 为完整列表
+                      conditionExpression:
+                        supported: ${var=="字面量"} / ${var!='字面量'} / ${var==123}
+                        unsupported: "&&、||、函数调用、括号运算等一律不支持；识别不了的表达式按 false 处理（fail-closed）"
+                      maxXmlBytes: 5242880
+        "401":
+          description: Bearer 缺失/过期/伪造/已吊销
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Unauthorized"
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已失效
+                    data: null
+  /vdms/bpm/design/definitions/{defId}/versions:
+    post:
+      operationId: bpm.design.createVersion
+      tags:
+        - bpm-design
+      summary: 为已有定义新建版本（复制源版本 XML 或空白模板）
+      description: |-
+        配合「默认只读 + 另存新版本」：已部署版本不原地改，改出新版本再设为启动版本。
+        VERSION = MAXVERSION + 1；新版本一律未部署，必须调 activate 才生效
+      x-l3-origin: new
+      x-l3-read-write: write
+      x-l3-identity: session
+      x-l3-evidence: bpm-adapter-service/src/main/java/community/bpmadapter/admin/BpmDefinitionAdminService.java
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-note: 新版本 DEPLOYSTATUS=0；未设为启动版本前引擎不会选中它，运行中实例也不受影响
+      parameters:
+        - name: defId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                sourceVersionId:
+                  type: string
+                  description: 可选，复制哪个版本的 XML
+                xml:
+                  type: string
+                  description: 可选，直接给出新版本 XML（优先于 sourceVersionId）
+            examples:
+              sample:
+                value:
+                  sourceVersionId: 7bf8e60d-41fd-426e-a6df-bbf77adb560b
+      responses:
+        "200":
+          description: 成功 code=0；定义不存在/源版本不属于该定义时 code=1
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BpmAdminEnvelope"
+              examples:
+                成功:
+                  value:
+                    code: 0
+                    msg: ""
+                    data:
+                      defId: defa54b47b1-3bb4-431f-80e5-2a38764bf71d
+                      versionId: 2b3c4d5e-6f70-4a1b-9c2d-3e4f5a6b7c8d
+                      version: "5"
+                      actDefId: 4d5e6f70-8a9b-4c1d-ae2f-3a4b5c6d7e8f
+                      xmlBytes: 19596
+        "401":
+          description: Bearer 缺失/过期/伪造/已吊销
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Unauthorized"
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已失效
+                    data: null
+  /vdms/bpm/design/definitions/{defId}/activate:
+    post:
+      operationId: bpm.design.activateVersion
+      tags:
+        - bpm-design
+      summary: 设为启动版本（写绑定表，引擎下次 start 生效）
+      description: |-
+        不改业务域配置、不重启：业务域仍按各自 versionId 起流程，引擎 start 时先看绑定表。
+        有绑定记录时**只认该版本**；该版本停用/未部署则拒绝启动，不静默回退到旧版本
+      x-l3-origin: new
+      x-l3-read-write: write
+      x-l3-identity: session
+      x-l3-evidence: bpm-adapter-service/src/main/java/community/bpmadapter/admin/BpmDefinitionAdminService.java
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-note: 不会把同定义其它版本置为未部署——真实库存在一个定义多个已部署版本，粗暴下架会误伤在跑实例
+      parameters:
+        - name: defId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - versionId
+              properties:
+                versionId:
+                  type: string
+            examples:
+              sample:
+                value:
+                  versionId: 7bf8e60d-41fd-426e-a6df-bbf77adb560b
+      responses:
+        "200":
+          description: 成功 code=0；版本不属于该定义/已停用/DEFXML 为空时 code=1
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BpmAdminEnvelope"
+              examples:
+                成功:
+                  value:
+                    code: 0
+                    msg: ""
+                    data:
+                      defId: defa54b47b1-3bb4-431f-80e5-2a38764bf71d
+                      versionId: 2b3c4d5e-6f70-4a1b-9c2d-3e4f5a6b7c8d
+                      previousVersionId: 7bf8e60d-41fd-426e-a6df-bbf77adb560b
+                版本已停用:
+                  value:
+                    code: 1
+                    msg: 该版本已停用，请先启用再设为启动版本：2b3c4d5e-6f70-4a1b-9c2d-3e4f5a6b7c8d
+                    data: null
+        "401":
+          description: Bearer 缺失/过期/伪造/已吊销
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Unauthorized"
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已失效
+                    data: null
+  /vdms/bpm/design/definitions/{versionId}/status:
+    patch:
+      operationId: bpm.design.setVersionStatus
+      tags:
+        - bpm-design
+      summary: 启用 / 停用某个版本（只改 DISABLESTATUS）
+      description: |-
+        停用后引擎拒绝起新实例，运行中实例不受影响（按 PROC_DEF_ID_ 继续推进）。
+        若停用的正是当前启动版本，响应 warnings 会明说「该定义将无法启动新实例」
+      x-l3-origin: new
+      x-l3-read-write: write
+      x-l3-identity: session
+      x-l3-evidence: bpm-adapter-service/src/main/java/community/bpmadapter/admin/BpmDefinitionAdminService.java
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-note: 停用不等于杀进程；要做的是「不再起新实例」，在跑的单子必须走完
+      parameters:
+        - name: versionId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - disableStatus
+              properties:
+                disableStatus:
+                  type: string
+                  enum:
+                    - "0"
+                    - "1"
+                  description: 1=启用、0=停用
+            examples:
+              sample:
+                value:
+                  disableStatus: "0"
+      responses:
+        "200":
+          description: 成功 code=0；disableStatus 非法 code=1
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BpmAdminEnvelope"
+              examples:
+                成功:
+                  value:
+                    code: 0
+                    msg: ""
+                    data:
+                      versionId: 7bf8e60d-41fd-426e-a6df-bbf77adb560b
+                      disableStatus: "0"
+                      warnings:
+                        - 该版本是当前启动版本，停用后该定义将无法启动新实例（运行中实例与历史数据不受影响），重新启用即恢复
+                参数非法:
+                  value:
+                    code: 1
+                    msg: disableStatus 只能是 0（停用）或 1（启用）
+                    data: null
+        "401":
+          description: Bearer 缺失/过期/伪造/已吊销
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Unauthorized"
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已失效
+                    data: null
+  /vdms/bpm/design/defs/{defId}/status:
+    patch:
+      operationId: bpm.design.setDefinitionStatus
+      tags:
+        - bpm-design
+      summary: 接口语义以参数与响应定义为准
+      description: 启用只置 `bpm_definition.DISABLESTATUS='1'`，**不会**自动启用各版本。 定义停用后 `resolveForStart` 第一条检查直接拒绝启动（新系统没有 Activiti 运行时
+      x-l3-origin: new
+      x-l3-read-write: write
+      x-l3-identity: session
+      x-l3-evidence: bpm-adapter-service/src/main/java/community/bpmadapter/admin/BpmDefinitionAdminService.java
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-note: 与版本级 `/definitions/{versionId}/status` 的区别：这里影响整条流程，且停用会级联所有版本
+      parameters:
+        - name: defId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - disableStatus
+              properties:
+                disableStatus:
+                  type: string
+                  enum:
+                    - "0"
+                    - "1"
+                  description: 1=启用、0=停用（停用会级联停用所有版本）
+            examples:
+              sample:
+                value:
+                  disableStatus: "0"
+      responses:
+        "200":
+          description: 成功 code=0；disableStatus 非法或定义不存在 code=1
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BpmAdminEnvelope"
+              examples:
+                停用成功:
+                  value:
+                    code: 0
+                    msg: ""
+                    data:
+                      defId: def89b5a590-6212cc6d-9b3b-4627-bfe1-9e1bd9f1df0a
+                      disableStatus: "0"
+                      affectedVersions: 2
+                      warnings:
+                        - 已连带停用 2 个版本；该定义还有 3 个运行中任务，不受影响但不能再启动新实例
+                启用成功:
+                  value:
+                    code: 0
+                    msg: ""
+                    data:
+                      defId: def89b5a590-6212cc6d-9b3b-4627-bfe1-9e1bd9f1df0a
+                      disableStatus: "1"
+                      affectedVersions: 0
+                      warnings:
+                        - 已启用定义；各版本仍保持原有启用/停用状态，如需启动请再到版本行启用（启用任一版本会自动把定义置为启用）
+                参数非法:
+                  value:
+                    code: 1
+                    msg: disableStatus 只能是 0（停用）或 1（启用）
+                    data: null
+        "401":
+          description: Bearer 缺失/过期/伪造/已吊销
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Unauthorized"
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已失效
+                    data: null
+  /vdms/bpm/design/definitions/{versionId}:
+    delete:
+      operationId: bpm.design.deleteVersion
+      tags:
+        - bpm-design
+      summary: 删除版本（仅限未部署、未被设为启动版本、无实例）
+      description: |-
+        三道前置校验缺一不可：DEPLOYSTATUS=0、未被绑定为激活版本、该 ACTDEFID 无历史实例。
+        删除的是版本行，bpm_definition 主记录保留（可能还有其它版本）
+      x-l3-origin: new
+      x-l3-read-write: write
+      x-l3-identity: session
+      x-l3-evidence: bpm-adapter-service/src/main/java/community/bpmadapter/admin/BpmDefinitionAdminService.java
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-note: 历史实例靠 PROC_DEF_ID_ 关联定义，删了版本历史就断，所以「跑过就不给删」
+      parameters:
+        - name: versionId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 成功 code=0；三道校验任一不过 code=1
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BpmAdminEnvelope"
+              examples:
+                成功:
+                  value:
+                    code: 0
+                    msg: ""
+                    data:
+                      versionId: 2b3c4d5e-6f70-4a1b-9c2d-3e4f5a6b7c8d
+                      deleted: true
+                已部署不可删:
+                  value:
+                    code: 1
+                    msg: 已部署版本不能删除（DEPLOYSTATUS=1）。删除会断掉历史实例的定义关联，这是有意保护。若目的是「下线这个流程」，请用「停用」——停用后不能再启动新实例，运行中实例与历史数据都不受影响。
+                    data: null
+        "401":
+          description: Bearer 缺失/过期/伪造/已吊销
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Unauthorized"
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已失效
+                    data: null
+  /vdms/bpm/design/defs/{defId}:
+    delete:
+      operationId: bpm.design.deleteDefinition
+      tags:
+        - bpm-design
+      summary: 删除整个流程定义（定义 + 全部版本 + 绑定）
+      description: |-
+        `deleteProcessDefinition(po[])`，删前用 `deleteProcessDefinitionCheck` +
+        `correlationVerificat(po, tables[], columns[])` 做关联校验）。 新系统此前只有版本级删除、没有定义级删除 —— 本条补上这个缺口。
+        1. 该定义仍被 `bpm_definition_binding` 标为激活 → 拒绝；
+        2. 任一版本的 ACTDEFID 还有运行中任务（`act_ru_task`）→ 拒绝；
+        3. 任一版本的 ACTDEFID 有历史实例（`act_hi_procinst`）→ 拒绝。 全通过才在同一事务里删：binding → version → definition，并逐版本清引擎缓存
+      x-l3-origin: new
+      x-l3-read-write: write
+      x-l3-identity: session
+      x-l3-evidence: bpm-adapter-service/src/main/java/community/bpmadapter/admin/BpmDefinitionAdminService.java
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-note: 所以有实例就拒绝并提示用「停用」下线，而不是顺带清实例
+      parameters:
+        - name: defId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 成功 code=0；三道闸任一不过 code=1
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BpmAdminEnvelope"
+              examples:
+                成功:
+                  value:
+                    code: 0
+                    msg: ""
+                    data:
+                      defId: def2eef16e4-60cb09ed-e1aa-4a0b-a04c-9f209d79ad35
+                      subject: test
+                      deletedVersions: 1
+                      deletedBindings: 1
+                      deleted: true
+                有历史实例被拒:
+                  value:
+                    code: 1
+                    msg: 该定义已有 204 个历史实例，删除会断掉历史记录与定义的关联，已拒绝。若只是不想再发起，请用「停用」。
+                    data: null
+        "401":
+          description: Bearer 缺失/过期/伪造/已吊销
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Unauthorized"
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已失效
+                    data: null
+  /vdms/bpm/design/definitions/{versionId}/nodes:
+    get:
+      operationId: bpm.design.definitionNodes
+      tags:
+        - bpm-design
+      summary: 节点清单 + 当前办理人配置（读 BPMN 扩展属性）
+      description: |-
+        办理人规则写在 DEFXML 的 `l3:assignee` 扩展属性里，本条只做“读成列表”，不另建配置表。
+        type 三种：user（sys_user.ID）/ group（sys_group.ID）/ starter（流程发起人）
+      x-l3-origin: new
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-evidence: bpm-adapter-service/src/main/java/community/bpmadapter/web/BpmDesignController.java
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-note: 未配置办理人的节点 assignee 为 null；前端据此标“未配置”
+      parameters:
+        - name: versionId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 成功 code=0；DEFXML 为空或解析失败 code=1
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BpmAdminEnvelope"
+              examples:
+                成功:
+                  value:
+                    code: 0
+                    msg: ""
+                    data:
+                      dataList:
+                        - id: start_1
+                          type: startEvent
+                          name: 开始
+                          assignee: null
+                        - id: task_1
+                          type: userTask
+                          name: 办理
+                          assignee:
+                            type: group
+                            value: ff7da9b3-cccb-462a-9c21-ff3afa64e8ca
+                      configured: 1
+        "401":
+          description: Bearer 缺失/过期/伪造/已吊销
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Unauthorized"
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已失效
+                    data: null
+  /vdms/bpm/design/definitions/{versionId}/forms:
+    get:
+      operationId: bpm.design.definitionForms
+      tags:
+        - bpm-design
+      summary: 接口语义以参数与响应定义为准
+      description: 新系统此前完全没有引用这张表（F1 缺口），本条把它读出来供设计器展示
+      x-l3-origin: new
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-evidence: bpm-adapter-service/src/main/java/community/bpmadapter/admin/BpmFormBindingService.java
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-note: 实现语义以接口定义为准
+      parameters:
+        - name: versionId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 成功 code=0
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BpmAdminEnvelope"
+              examples:
+                成功:
+                  value:
+                    code: 0
+                    msg: ""
+                    data:
+                      dataList:
+                        - nodeId: UserTask30
+                          nodeName: 巡检计划审批
+                          formType: "1"
+                          startFormUrl: /routing/go2RoutingPlan.mvc
+                          handleFormUrl: /routing/go2RoutingApprove.mvc
+                          legacyUrl: /routing/go2RoutingApprove.mvc
+                      total: 1
+        "401":
+          description: Bearer 缺失/过期/伪造/已吊销
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Unauthorized"
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已失效
+                    data: null
+  /vdms/bpm/design/definitions/{versionId}/form-bindings:
+    get:
+      operationId: bpm.design.formBindings
+      tags:
+        - bpm-design
+      summary: 新表单绑定（读 l3_form_binding）
+      description: 命中新表单走新渲染器；没命中回落 legacy
+      x-l3-origin: new
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-evidence: bpm-adapter-service/src/main/java/community/bpmadapter/admin/FormBindingWriteService.java
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-note: 绑定按 (versionId, nodeId) 隔离，不跨版本继承——流程版本是可回滚快照
+      parameters:
+        - name: versionId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 成功，裸 record（不套信封）
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FormBindingViews"
+              examples:
+                有绑定:
+                  value:
+                    versionId: ver-1
+                    bindings:
+                      - versionId: ver-1
+                        nodeId: UserTask30
+                        formId: work_leak_fill
+                        updatedAt: "2026-11-25 12:00:00"
+                        updatedBy: alice
+                无绑定:
+                  value:
+                    versionId: ver-1
+                    bindings: []
+        "401":
+          description: Bearer 缺失/过期/伪造
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Unauthorized"
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已失效
+                    data: null
+    post:
+      operationId: bpm.design.saveFormBinding
+      tags:
+        - bpm-design
+      summary: 保存节点的新表单绑定（upsert）
+      description: formId 传空串表示清除该节点绑定（回到回落 legacy），不需要单独的删除接口
+      x-l3-origin: new
+      x-l3-read-write: write
+      x-l3-identity: session
+      x-l3-evidence: bpm-adapter-service/src/main/java/community/bpmadapter/web/BpmDesignController.java#saveFormBinding
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-note: 补齐"设计器只能看不能配"的缺口；版本隔离，改哪个版本只影响哪个版本
+      parameters:
+        - name: versionId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FormBindingSaveRequest"
+            examples:
+              绑定:
+                value:
+                  nodeId: UserTask30
+                  formId: work_leak_fill
+              清除:
+                value:
+                  nodeId: UserTask30
+                  formId: ""
+      responses:
+        "200":
+          description: 保存成功
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FormBindingViewSave"
+              examples:
+                已保存:
+                  value:
+                    versionId: ver-1
+                    nodeId: UserTask30
+                    formId: work_leak_fill
+                    updatedBy: alice
+        "400":
+          description: nodeId 为空
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - code
+                  - message
+                properties:
+                  code:
+                    type: integer
+                  message:
+                    type: string
+              examples:
+                参数错:
+                  value:
+                    code: 400
+                    message: nodeId 不能为空
+        "401":
+          description: Bearer 缺失/过期/伪造
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Unauthorized"
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已失效
+                    data: null
+  /vdms/bpm/design/definitions/{versionId}/form-bindings/{nodeId}:
+    delete:
+      operationId: bpm.design.deleteFormBinding
+      tags:
+        - bpm-design
+      summary: 删除节点的新表单绑定（回落 legacy）
+      x-l3-origin: new
+      x-l3-read-write: write
+      x-l3-identity: session
+      x-l3-evidence: bpm-adapter-service/src/main/java/community/bpmadapter/web/BpmDesignController.java#deleteFormBinding
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-note: 整行删除，与 post 传空串（保留行、formId 为空）语义不同，前者用于"完全移除配置"
+      parameters:
+        - name: versionId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: nodeId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 删除成功
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FormBindingDeleted"
+              examples:
+                已删除:
+                  value:
+                    versionId: ver-1
+                    nodeId: UserTask30
+                    deleted: true
+        "401":
+          description: Bearer 缺失/过期/伪造
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Unauthorized"
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已失效
+                    data: null
+  /vdms/bpm/design/assignee-candidates:
+    get:
+      operationId: bpm.design.assigneeCandidates
+      tags:
+        - bpm-design
+      summary: 办理人可选对象（用户 / 组）
+      description: |-
+        只给 user / group：user 取 sys_user，group 取 sys_group（成员关系在 sys_group_member）。
+        不提供 role / dept —— 本库 sys_role 是 demo 残留、sys_user 没有部门列
+      x-l3-origin: new
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-evidence: bpm-adapter-service/src/main/java/community/bpmadapter/web/BpmDesignController.java
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-note: 最多返回 50 条；keyword 为空时按名称排序取前 50
+      parameters:
+        - name: type
+          in: query
+          required: true
+          schema:
+            type: string
+            enum:
+              - user
+              - group
+        - name: keyword
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 成功 code=0；type 非法 code=1
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BpmAdminEnvelope"
+              examples:
+                用户:
+                  value:
+                    code: 0
+                    msg: ""
+                    data:
+                      dataList:
+                        - id: 66816a1c-bc0e-40a3-bf5b-d9931f6cd5cc
+                          name: 张三
+                          username: zhangsan
+                组:
+                  value:
+                    code: 0
+                    msg: ""
+                    data:
+                      dataList:
+                        - id: ff7da9b3-cccb-462a-9c21-ff3afa64e8ca
+                          name: 技术班
+                          groupType: "1"
+                参数非法:
+                  value:
+                    code: 1
+                    msg: type 只支持 user / group
+                    data: null
+        "401":
+          description: Bearer 缺失/过期/伪造/已吊销
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Unauthorized"
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已失效
+                    data: null
+  /vdms/bpm/design/instances/{processInstanceId}:
+    get:
+      operationId: bpm.design.instanceDetail
+      tags:
+        - bpm-design
+      summary: 实例详情（活动轨迹 + 任务历史 + 变量）
+      description: |-
+        一次返回实例头、activities、tasks、variables。已结束实例的 variables 恒为空
+        （引擎结束时清 act_ru_variable，历史变量表当前未写）
+      x-l3-origin: new
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-evidence: bpm-adapter-service/src/main/java/community/bpmadapter/admin/BpmInstanceAdminService.java
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-note: 实例不存在返回 code=1；页面按失败提示，不当接口故障
+      parameters:
+        - name: processInstanceId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 成功 code=0；不存在 code=1
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BpmAdminEnvelope"
+              examples:
+                成功:
+                  value:
+                    code: 0
+                    msg: ""
+                    data:
+                      processInstanceId: 5792a6be-69c1-4a53-a257-404c6845335d
+                      businessKey: smoke-20261103
+                      processName: 测漏流程
+                      startTime: "2026-11-03 11:20:00"
+                      endTime: null
+                      startUserId: community-user
+                      ended: false
+                      suspended: false
+                      currentActIds:
+                        - UserTask25
+                      tasks:
+                        - taskId: adc9880b-144a-4f1f-9419-91bc16ee1e1b
+                          taskName: 添加、修改、删除测漏计划
+                          taskDefKey: UserTask25
+                          assignee: null
+                          startTime: "2026-11-03 11:20:01"
+                          endTime: null
+                      activities:
+                        - actId: UserTask25
+                          actName: 添加、修改、删除测漏计划
+                          actType: userTask
+                          startTime: "2026-11-03 11:20:01"
+                          endTime: null
+                      variables: []
+        "401":
+          description: Bearer 缺失/过期/伪造/已吊销
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Unauthorized"
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已失效
+                    data: null
+  /vdms/bpm/design/instances/{processInstanceId}/terminate:
+    post:
+      operationId: bpm.design.terminateInstance
+      tags:
+        - bpm-design
+      summary: 终止实例（必填原因）
+      description: |-
+        权限：发起人本人，或 l3.bpm.admin-users 白名单。白名单为空时只允许发起人。
+        终止后运行态全清，历史保留并补 END_TIME_ 与 DELETE_REASON_
+      x-l3-origin: new
+      x-l3-read-write: write
+      x-l3-identity: session
+      x-l3-evidence: bpm-adapter-service/src/main/java/community/bpmadapter/admin/BpmInstanceAdminService.java
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-note: 已结束实例返回 code=1；无权返回 code=1（消息里带当前登录人）
+      parameters:
+        - name: processInstanceId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reason:
+                  type: string
+            examples:
+              sample:
+                value:
+                  reason: 计划作废，人工终止
+      responses:
+        "200":
+          description: 成功 code=0；无权/已结束 code=1
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BpmAdminEnvelope"
+              examples:
+                成功:
+                  value:
+                    code: 0
+                    msg: ""
+                    data:
+                      processInstanceId: 5792a6be-69c1-4a53-a257-404c6845335d
+                      terminated: true
+                      reason: 计划作废，人工终止
+                无权:
+                  value:
+                    code: 1
+                    msg: 无权终止该实例：仅发起人本人或管理员可操作
+                    data: null
+        "401":
+          description: Bearer 缺失/过期/伪造/已吊销
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Unauthorized"
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已失效
+                    data: null
+  /vdms/bpm/design/instances/{processInstanceId}/suspend:
+    post:
+      operationId: bpm.design.suspendInstance
+      tags:
+        - bpm-design
+      summary: 挂起实例
+      description: 写 SUSPENSION_STATE_=2；挂起后 complete/claim 会被拒。权限同终止
+      x-l3-origin: new
+      x-l3-read-write: write
+      x-l3-identity: session
+      x-l3-evidence: bpm-adapter-service/src/main/java/community/bpmadapter/admin/BpmInstanceAdminService.java
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-note: 幂等：已挂起时返回 changed=false
+      parameters:
+        - name: processInstanceId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 成功 code=0
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BpmAdminEnvelope"
+              examples:
+                成功:
+                  value:
+                    code: 0
+                    msg: ""
+                    data:
+                      processInstanceId: 5792a6be-69c1-4a53-a257-404c6845335d
+                      suspended: true
+                      changed: true
+        "401":
+          description: Bearer 缺失/过期/伪造/已吊销
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Unauthorized"
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已失效
+                    data: null
+  /vdms/bpm/design/instances/{processInstanceId}/resume:
+    post:
+      operationId: bpm.design.resumeInstance
+      tags:
+        - bpm-design
+      summary: 恢复实例
+      description: SUSPENSION_STATE_ 置 1；未挂起时返回 changed=false（幂等）
+      x-l3-origin: new
+      x-l3-read-write: write
+      x-l3-identity: session
+      x-l3-evidence: bpm-adapter-service/src/main/java/community/bpmadapter/admin/BpmInstanceAdminService.java
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-note: 权限同 terminate；恢复后即可继续办理
+      parameters:
+        - name: processInstanceId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 成功 code=0
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BpmAdminEnvelope"
+              examples:
+                成功:
+                  value:
+                    code: 0
+                    msg: ""
+                    data:
+                      processInstanceId: 5792a6be-69c1-4a53-a257-404c6845335d
+                      suspended: false
+                      changed: true
+        "401":
+          description: Bearer 缺失/过期/伪造/已吊销
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Unauthorized"
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已失效
+                    data: null
+  /vdms/bpm/runtime/tasks:
+    get:
+      operationId: bpm.runtime.tasks
+      tags:
+        - bpm-runtime
+      summary: 我的任务列表（待办 / 可办 / 已办 / 我发起 / 我参与）
+      description: |-
+        查询人一律取 JWT sub，不接受前端传 assignee。
+        done：我办过的；started：我发起的；involved：我参与过的实例。
+        即"该我办但还没人认领"。与 todo 的区别：todo 把"任何人可办"（无 candidate 约束）的任务也算进来，
+        candidate 范围更窄更准
+      x-l3-origin: new
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-evidence: bpm-adapter-service/src/main/java/community/bpmadapter/web/BpmRuntimeController.java
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-note: |-
+        新增。补的是「任务中心」缺口：此前 claim/complete 只在引擎内部有实现，
+        网关不开、页面没有入口，业务人员无法在门户里办完一件事。 / F2 追加 scope=candidate
+      parameters:
+        - name: scope
+          in: query
+          schema:
+            type: string
+            enum:
+              - todo
+              - candidate
+              - done
+              - started
+              - involved
+            default: todo
+        - name: pageNo
+          in: query
+          schema:
+            type: integer
+            default: 1
+        - name: pageSize
+          in: query
+          schema:
+            type: integer
+            default: 20
+            maximum: 200
+      responses:
+        "200":
+          description: 成功 code=0，data 为分页对象；scope 非法 code=1
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BpmAdminEnvelope"
+              examples:
+                待办:
+                  value:
+                    code: 0
+                    msg: ""
+                    data:
+                      dataList:
+                        - taskId: 19e3bdbe-0e19-4464-aea4-4ff1488deb2e
+                          taskName: 办理
+                          taskDefKey: task_1
+                          assignee: null
+                          processInstanceId: 5301543c-6098-4857-903e-64ee6aaeebd5
+                          processName: 抢修工单流程
+                          businessKey: b2-none-20261103033208
+                          createTime: 2026-11-03T11:32:09.000Z
+                          overdueDays: 2
+                          overdue: false
+                          remindUsers:
+                            - 66816a1c-bc0e-40a3-bf5b-d9931f6cd5cc
+                      pageNo: 1
+                      pageSize: 20
+                      total: 1
+                      pages: 1
+                我发起:
+                  value:
+                    code: 0
+                    msg: ""
+                    data:
+                      dataList:
+                        - processInstanceId: 5792a6be-69c1-4a53-a257-404c6845335d
+                          processName: 抢修工单流程
+                          businessKey: w-20261103-001
+                          createTime: 2026-11-03T10:02:11.000Z
+                          endTime: null
+                      pageNo: 1
+                      pageSize: 20
+                      total: 1
+                      pages: 1
+                参数非法:
+                  value:
+                    code: 1
+                    msg: scope 只支持 todo / done / started / involved
+                    data: null
+        "401":
+          description: Bearer 缺失/过期/伪造/已吊销
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Unauthorized"
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已失效
+                    data: null
+  /vdms/bpm/runtime/tasks/{taskId}:
+    get:
+      operationId: bpm.runtime.taskDetail
+      tags:
+        - bpm-runtime
+      summary: 接口语义以参数与响应定义为准
+      description: |-
+        operable=false 时前端应隐藏办理/转办按钮；后端仍会独立校验。
+        该任务没有绑定表单时 form 为 null（前端提示"该任务没有绑定业务表单"）
+      x-l3-origin: new
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-evidence: bpm-adapter-service/src/main/java/community/bpmadapter/web/BpmRuntimeController.java
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-note: 避免前端为办理弹窗再拼 3 个接口、也避免把「能不能办」的判断放到前端。 / F1 追加 form 字段（补业务表单绑定这个闭环缺口）
+      parameters:
+        - name: taskId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 成功 code=0；任务不存在或已办理 code=1
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BpmAdminEnvelope"
+              examples:
+                成功:
+                  value:
+                    code: 0
+                    msg: ""
+                    data:
+                      taskId: 19e3bdbe-0e19-4464-aea4-4ff1488deb2e
+                      taskName: 办理
+                      taskDefKey: task_1
+                      assignee: null
+                      processInstanceId: 5301543c-6098-4857-903e-64ee6aaeebd5
+                      procDefId: actdef-355ace2c-e5c6-def3-1da9-3d811c9c0e94
+                      createTime: 2026-11-03T11:32:09.000Z
+                      processName: 抢修工单流程
+                      businessKey: w-20261103-001
+                      startUserId: 66816a1c-bc0e-40a3-bf5b-d9931f6cd5cc
+                      startTime: 2026-11-03T11:30:00.000Z
+                      versionId: 7bf8e60d-41fd-426e-a6df-bbf77adb560b
+                      candidates:
+                        - groupId: 4d0a52dc-30b0-40b2-b071-6d9b9f9f7c2e
+                          groupName: 抢修班组
+                      comments:
+                        - userId: 66816a1c-bc0e-40a3-bf5b-d9931f6cd5cc
+                          action: comment
+                          message: 已派单，请现场核实
+                          time: 2026-11-03T11:31:00.000Z
+                      form:
+                        nodeId: UserTask29
+                        nodeName: 审批测漏计划
+                        formType: "1"
+                        startFormUrl: /leak/go2LeakApprove.mvc
+                        handleFormUrl: /leak/go2LeakApprove.mvc
+                        legacyUrl: /leak/go2LeakApprove.mvc
+                      operable: true
+                      overdueDays: 2
+                      overdue: true
+                      remindUsers:
+                        - 66816a1c-bc0e-40a3-bf5b-d9931f6cd5cc
+                已办理:
+                  value:
+                    code: 1
+                    msg: 任务不存在或已办理：19e3bdbe-0e19-4464-aea4-4ff1488deb2e
+                    data: null
+        "401":
+          description: Bearer 缺失/过期/伪造/已吊销
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Unauthorized"
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已失效
+                    data: null
+  /vdms/bpm/runtime/tasks/{taskId}/claim:
+    post:
+      operationId: bpm.runtime.claimTask
+      tags:
+        - bpm-runtime
+      summary: 签收（把任务指派给自己）
+      x-l3-origin: new
+      x-l3-read-write: write
+      x-l3-identity: session
+      x-l3-evidence: bpm-adapter-service/src/main/java/community/bpmadapter/web/BpmRuntimeController.java
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-note: 签收把 ASSIGNEE_ 写成当前登录人
+      parameters:
+        - name: taskId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 成功 code=0；无权签收 code=1
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BpmAdminEnvelope"
+              examples:
+                成功:
+                  value:
+                    code: 0
+                    msg: ""
+                    data:
+                      taskId: 19e3bdbe-0e19-4464-aea4-4ff1488deb2e
+                      assignee: 66816a1c-bc0e-40a3-bf5b-d9931f6cd5cc
+                无权:
+                  value:
+                    code: 1
+                    msg: 无权签收该任务：只能签收自己或候选组的任务
+                    data: null
+        "401":
+          description: Bearer 缺失/过期/伪造/已吊销
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Unauthorized"
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已失效
+                    data: null
+  /vdms/bpm/runtime/tasks/{taskId}/complete:
+    post:
+      operationId: bpm.runtime.completeTask
+      tags:
+        - bpm-runtime
+      summary: 办理（可带意见与流程变量）
+      description: |-
+        意见写 ACT_HI_COMMENT（ACTION_=comment）；vars 透传给引擎做条件判断。
+        挂起实例会被引擎拒绝（「流程实例已挂起，请先恢复后再办理」）
+      x-l3-origin: new
+      x-l3-read-write: write
+      x-l3-identity: session
+      x-l3-evidence: bpm-adapter-service/src/main/java/community/bpmadapter/web/BpmRuntimeController.java
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-note: 新增。办理是任务中心的终点动作：推进到下一节点或结束实例
+      parameters:
+        - name: taskId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                comment:
+                  type: string
+                vars:
+                  type: object
+                  additionalProperties: true
+            examples:
+              sample:
+                value:
+                  comment: 已现场处理，管网压力恢复正常
+                  vars:
+                    isSubmit: "1"
+      responses:
+        "200":
+          description: 成功 code=0；无权/已挂起/条件不满足 code=1
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BpmAdminEnvelope"
+              examples:
+                成功:
+                  value:
+                    code: 0
+                    msg: ""
+                    data:
+                      processInstanceId: 5301543c-6098-4857-903e-64ee6aaeebd5
+                      ended: false
+                      tasks:
+                        - taskId: 7c1f0b5e-2a44-4f2e-9a1f-0a6f0d3f9a11
+                          taskName: 审核
+                          taskDefKey: task_2
+                          assignee: null
+                已挂起:
+                  value:
+                    code: 1
+                    msg: 流程实例已挂起，请先恢复后再办理
+                    data: null
+        "401":
+          description: Bearer 缺失/过期/伪造/已吊销
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Unauthorized"
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已失效
+                    data: null
+  /vdms/bpm/runtime/tasks/{taskId}/transfer:
+    post:
+      operationId: bpm.runtime.transferTask
+      tags:
+        - bpm-runtime
+      summary: 转办（改办理人并留意见）
+      description: 转办会同时写一条 ACT_HI_COMMENT，事后能看到「谁转给了谁」
+      x-l3-origin: new
+      x-l3-read-write: write
+      x-l3-identity: session
+      x-l3-evidence: bpm-adapter-service/src/main/java/community/bpmadapter/web/BpmRuntimeController.java
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-note: 新增。补的是「办不了要能转」：没有转办，任务卡在错误的人手里只能找管理员改库
+      parameters:
+        - name: taskId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - toUserId
+              properties:
+                toUserId:
+                  type: string
+                comment:
+                  type: string
+            examples:
+              sample:
+                value:
+                  toUserId: 66816a1c-bc0e-40a3-bf5b-d9931f6cd5cc
+                  comment: 我不熟悉该片区，转给张三
+      responses:
+        "200":
+          description: 成功 code=0；目标不存在/无权 code=1
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BpmAdminEnvelope"
+              examples:
+                成功:
+                  value:
+                    code: 0
+                    msg: ""
+                    data:
+                      taskId: 19e3bdbe-0e19-4464-aea4-4ff1488deb2e
+                      assignee: 66816a1c-bc0e-40a3-bf5b-d9931f6cd5cc
+                目标不存在:
+                  value:
+                    code: 1
+                    msg: 目标办理人不存在：community-user
+                    data: null
+        "401":
+          description: Bearer 缺失/过期/伪造/已吊销
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Unauthorized"
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已失效
+                    data: null
+  /vdms/bpm/runtime/tasks/{taskId}/add-signer:
+    post:
+      operationId: bpm.runtime.addSigner
+      tags:
+        - bpm-runtime
+      summary: 加签（给当前任务追加一名会签人）
+      description: |-
+        加签把单签任务升级成会签组：原办理人仍须办，新人再办一次，两人都办完才推进。
+        任务原本无主时先把任务认领给操作人，避免出现「匿名会签人」
+      x-l3-origin: new
+      x-l3-read-write: write
+      x-l3-identity: session
+      x-l3-evidence: bpm-adapter-service/src/main/java/community/bpmadapter/web/BpmRuntimeController.java
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-note: |-
+        新增。补的是「会签」缺口：多人共办一个节点时，原先只能靠转办串行；
+        加签后两人各留一条任务与意见，谁签了、谁没签都能查
+      parameters:
+        - name: taskId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - toUserId
+              properties:
+                toUserId:
+                  type: string
+                comment:
+                  type: string
+            examples:
+              sample:
+                value:
+                  toUserId: 66816a1c-bc0e-40a3-bf5b-d9931f6cd5cc
+                  comment: 请财务复核金额
+      responses:
+        "200":
+          description: 成功 code=0；目标不存在/无权/重复加签 code=1
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BpmAdminEnvelope"
+              examples:
+                成功:
+                  value:
+                    code: 0
+                    msg: ""
+                    data:
+                      taskId: 8ff5c690-d0da-44c8-9449-56ff1d77f526
+                      parentTaskId: 4863fc95-30ce-4a09-ab9c-b2353acfa0ae
+                      signGroup: cae4cdb4-1324-4078-adc3-df4575263f86
+                      sign:
+                        signGroup: cae4cdb4-1324-4078-adc3-df4575263f86
+                        mode: all
+                        ratio: 0
+                        required: 2
+                        total: 2
+                        done: 0
+                        pending: 2
+                        signers:
+                          - taskId: 4863fc95-30ce-4a09-ab9c-b2353acfa0ae
+                            signer: 09327f7d-8c18-464e-a00d-68c0433fb4de
+                            signType: countersign
+                            status: pending
+                            createTime: 2026-11-03T15:02:11.000Z
+                            endTime: null
+                重复加签:
+                  value:
+                    code: 1
+                    msg: 该用户已在会签名单中：0c8e90e6-7ea8-4f21-8a2b-d0bdb35cab7d
+                    data: null
+        "401":
+          description: Bearer 缺失/过期/伪造/已吊销
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Unauthorized"
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已失效
+                    data: null
+  /vdms/bpm/runtime/tasks/{taskId}/signers:
+    get:
+      operationId: bpm.runtime.taskSigners
+      tags:
+        - bpm-runtime
+      summary: 会签进度（谁签了、还差几人、按什么规则）
+      description: 非会签任务也返回结构（mode=single、total=1），前端用同一套渲染
+      x-l3-origin: new
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-evidence: bpm-adapter-service/src/main/java/community/bpmadapter/web/BpmRuntimeController.java
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-note: 新增。办理弹窗要显示 n/m 与每个人的状态，避免「点了办理却不知道还差谁」
+      parameters:
+        - name: taskId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 成功 code=0，data 为会签进度
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BpmAdminEnvelope"
+              examples:
+                三人会签:
+                  value:
+                    code: 0
+                    msg: ""
+                    data:
+                      signGroup: 8ea94462-b5d8-49b0-8b13-2bad8ed8660e
+                      mode: all
+                      ratio: 0.5
+                      required: 3
+                      total: 3
+                      done: 1
+                      pending: 2
+                      signers:
+                        - taskId: 6db7864e-a814-4d2d-9d38-13cf8b5d0a11
+                          signer: 09327f7d-8c18-464e-a00d-68c0433fb4de
+                          signType: countersign
+                          status: done
+                          createTime: 2026-11-03T15:02:11.000Z
+                          endTime: 2026-11-03T15:05:40.000Z
+                        - taskId: 447f0a94-ac44-4eee-a6fc-47c19114b596
+                          signer: 0c8e90e6-7ea8-4f21-8a2b-d0bdb35cab7d
+                          signType: countersign
+                          status: pending
+                          createTime: 2026-11-03T15:02:11.000Z
+                          endTime: null
+                单签:
+                  value:
+                    code: 0
+                    msg: ""
+                    data:
+                      signGroup: null
+                      mode: single
+                      ratio: 0
+                      required: 1
+                      total: 1
+                      done: 0
+                      pending: 1
+                      signers:
+                        - taskId: 19e3bdbe-0e19-4464-aea4-4ff1488deb2e
+                          signer: null
+                          signType: single
+                          status: pending
+                          createTime: 2026-11-03T11:32:09.000Z
+                          endTime: null
+        "401":
+          description: Bearer 缺失/过期/伪造/已吊销
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Unauthorized"
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已失效
+                    data: null
+  /vdms/bpm/design/categories:
+    get:
+      operationId: bpm.design.categories
+      tags:
+        - bpm-design
+      summary: 流程分类列表（bpm_def_type 全表，parentId=-1 为顶层）
+      x-l3-origin: new
+      x-l3-note: 实现语义以接口定义为准
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-evidence: bpm-adapter-service/src/main/java/community/bpmadapter/web/BpmCategoryController.java
+      x-l3-legacy-call-site: needs-evidence
+      responses:
+        "200":
+          description: '{code:0,msg:"",data:{dataList:[BpmCategoryRow]}}'
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    enum:
+                      - 0
+                      - 1
+                  msg:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      dataList:
+                        type: array
+                        items:
+                          $ref: "#/components/schemas/BpmCategoryRow"
+              examples:
+                成功:
+                  value:
+                    code: 0
+                    msg: ""
+                    data:
+                      dataList:
+                        - typeId: e10213d3-6316-4baa-936b-e41661daf5bf
+                          parentId: "-1"
+                          typeName: 开发流程
+                          description: 开发流程
+                          definitionCount: 1
+        "401":
+          description: Bearer 缺失/过期/伪造/已吊销
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Unauthorized"
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已失效
+                    data: null
+    post:
+      operationId: bpm.design.createCategory
+      tags:
+        - bpm-design
+      summary: 新建流程分类
+      description: typeName 必填（≤100），parentId 缺省 -1；同级重名、父分类不存在均拒绝
+      x-l3-origin: new
+      x-l3-note: 实现语义以接口定义为准
+      x-l3-read-write: write
+      x-l3-identity: session
+      x-l3-evidence: bpm-adapter-service/src/main/java/community/bpmadapter/web/BpmCategoryController.java
+      x-l3-legacy-call-site: needs-evidence
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - typeName
+              properties:
+                typeName:
+                  type: string
+                  maxLength: 100
+                parentId:
+                  type: string
+                  description: 缺省 -1（顶层）
+                description:
+                  type: string
+                  maxLength: 1000
+            examples:
+              sample:
+                value:
+                  typeName: 巡检流程
+                  parentId: "-1"
+                  description: 巡检相关流程
+      responses:
+        "200":
+          description: 成功 {typeId}；校验失败 code=1
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                  msg:
+                    type: string
+                  data:
+                    type: object
+                    nullable: true
+                    properties:
+                      typeId:
+                        type: string
+              examples:
+                成功:
+                  value:
+                    code: 0
+                    msg: ""
+                    data:
+                      typeId: 8f5d4b8c-2a96-4b4e-9d2b-8a7c6f1e2d3c
+                同级重名:
+                  value:
+                    code: 1
+                    msg: 同级下已存在同名分类：巡检流程
+                    data: null
+        "401":
+          description: Bearer 缺失/过期/伪造/已吊销
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Unauthorized"
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已失效
+                    data: null
+  /vdms/bpm/design/categories/{typeId}/update:
+    post:
+      operationId: bpm.design.updateCategory
+      tags:
+        - bpm-design
+      summary: 修改流程分类（名称/上级/描述）
+      description: 上级不能是自己或自己的下级；同级重名拒绝
+      x-l3-origin: new
+      x-l3-note: 实现语义以接口定义为准
+      x-l3-read-write: write
+      x-l3-identity: session
+      x-l3-evidence: bpm-adapter-service/src/main/java/community/bpmadapter/web/BpmCategoryController.java
+      x-l3-legacy-call-site: needs-evidence
+      parameters:
+        - name: typeId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - typeName
+              properties:
+                typeName:
+                  type: string
+                  maxLength: 100
+                parentId:
+                  type: string
+                description:
+                  type: string
+                  maxLength: 1000
+            examples:
+              sample:
+                value:
+                  typeName: 巡检流程（改）
+                  parentId: "-1"
+                  description: 修改后的描述
+      responses:
+        "200":
+          description: 成功 {typeId}；校验失败 code=1
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                  msg:
+                    type: string
+                  data:
+                    type: object
+                    nullable: true
+                    properties:
+                      typeId:
+                        type: string
+              examples:
+                成功:
+                  value:
+                    code: 0
+                    msg: ""
+                    data:
+                      typeId: e10213d3-6316-4baa-936b-e41661daf5bf
+                形成环:
+                  value:
+                    code: 1
+                    msg: 上级分类不能是自己的下级
+                    data: null
+        "401":
+          description: Bearer 缺失/过期/伪造/已吊销
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Unauthorized"
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已失效
+                    data: null
+  /vdms/bpm/design/categories/{typeId}/delete:
+    post:
+      operationId: bpm.design.deleteCategory
+      tags:
+        - bpm-design
+      summary: 删除流程分类
+      description: 有子分类或仍被 bpm_definition.TYPEID 引用时拒绝
+      x-l3-origin: new
+      x-l3-note: 实现语义以接口定义为准
+      x-l3-read-write: write
+      x-l3-identity: session
+      x-l3-evidence: bpm-adapter-service/src/main/java/community/bpmadapter/web/BpmCategoryController.java
+      x-l3-legacy-call-site: needs-evidence
+      parameters:
+        - name: typeId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 成功 {typeId,deleted:true}；被引用/有子分类时 code=1
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                  msg:
+                    type: string
+                  data:
+                    type: object
+                    nullable: true
+                    properties:
+                      typeId:
+                        type: string
+                      deleted:
+                        type: boolean
+              examples:
+                成功:
+                  value:
+                    code: 0
+                    msg: ""
+                    data:
+                      typeId: e10213d3-6316-4baa-936b-e41661daf5bf
+                      deleted: true
+                仍被引用:
+                  value:
+                    code: 1
+                    msg: 该分类下还有 1 个流程定义，不能删除
+                    data: null
+        "401":
+          description: Bearer 缺失/过期/伪造/已吊销
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Unauthorized"
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已失效
+                    data: null
+  /vdms/bpm/design/agents:
+    get:
+      operationId: bpm.design.agents
+      tags:
+        - bpm-design
+      summary: 我创建的代理授权规则
+      x-l3-origin: new
+      x-l3-note: 实现语义以接口定义为准
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-evidence: bpm-adapter-service/src/main/java/community/bpmadapter/web/BpmAgentController.java
+      x-l3-legacy-call-site: needs-evidence
+      responses:
+        "200":
+          description: '{code:0,msg:"",data:{dataList:[BpmAgentRule]}}'
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                  msg:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      dataList:
+                        type: array
+                        items:
+                          $ref: "#/components/schemas/BpmAgentRule"
+              examples:
+                成功:
+                  value:
+                    code: 0
+                    msg: ""
+                    data:
+                      dataList:
+                        - agentId: 0d2f2a98-6a1e-4b45-9f0e-3b7d6a8c1e2f
+                          startTime: "2026-11-19 00:00:00"
+                          endTime: "2026-11-30 23:59:59"
+                          agentUserIds:
+                            - bde208d4-bf43-439b-8726-496a8026523c
+                          agentNames:
+                            - 高嵩
+                          enabled: true
+                          global: false
+                          activeNow: true
+                          versionIds:
+                            - 223c2027-5f6a-42a1-aa95-656e4d88f62f
+                          versionLabels:
+                            - 巡检流程 v2
+                          createTime: "2026-11-19 10:00:00"
+                          updateTime: "2026-11-19 10:00:00"
+        "401":
+          description: Bearer 缺失/过期/伪造/已吊销
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Unauthorized"
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已失效
+                    data: null
+    post:
+      operationId: bpm.design.saveAgent
+      tags:
+        - bpm-design
+      summary: 新建或修改代理授权规则
+      description: |-
+        不带 agentId=新建；带 agentId=修改（只能改自己的规则）。
+        agentUserIds 至少一个且不能包含自己；时间格式 yyyy-MM-dd HH:mm:ss 且开始<结束；
+        global=false 时 versionIds 至少一个。版本范围写 sys_user_agent_version
+      x-l3-origin: new
+      x-l3-note: 实现语义以接口定义为准
+      x-l3-read-write: write
+      x-l3-identity: session
+      x-l3-evidence: bpm-adapter-service/src/main/java/community/bpmadapter/web/BpmAgentController.java
+      x-l3-legacy-call-site: needs-evidence
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - agentUserIds
+                - startTime
+                - endTime
+              properties:
+                agentId:
+                  type: string
+                  description: 有值=修改，无值=新建
+                agentUserIds:
+                  type: array
+                  minItems: 1
+                  items:
+                    type: string
+                startTime:
+                  type: string
+                endTime:
+                  type: string
+                global:
+                  type: boolean
+                  default: true
+                versionIds:
+                  type: array
+                  items:
+                    type: string
+                enabled:
+                  type: boolean
+                  default: true
+            examples:
+              sample:
+                value:
+                  agentUserIds:
+                    - bde208d4-bf43-439b-8726-496a8026523c
+                  startTime: "2026-11-19 00:00:00"
+                  endTime: "2026-11-30 23:59:59"
+                  global: false
+                  versionIds:
+                    - 223c2027-5f6a-42a1-aa95-656e4d88f62f
+                  enabled: true
+      responses:
+        "200":
+          description: 成功 {agentId}；校验失败 code=1
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                  msg:
+                    type: string
+                  data:
+                    type: object
+                    nullable: true
+                    properties:
+                      agentId:
+                        type: string
+              examples:
+                成功:
+                  value:
+                    code: 0
+                    msg: ""
+                    data:
+                      agentId: 0d2f2a98-6a1e-4b45-9f0e-3b7d6a8c1e2f
+                时间段非法:
+                  value:
+                    code: 1
+                    msg: 生效开始时间必须早于结束时间
+                    data: null
+        "401":
+          description: Bearer 缺失/过期/伪造/已吊销
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Unauthorized"
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已失效
+                    data: null
+  /vdms/bpm/design/agents/{agentId}/toggle:
+    post:
+      operationId: bpm.design.toggleAgent
+      tags:
+        - bpm-design
+      summary: 启用/停用代理规则
+      x-l3-origin: new
+      x-l3-note: 实现语义以接口定义为准
+      x-l3-read-write: write
+      x-l3-identity: session
+      x-l3-evidence: bpm-adapter-service/src/main/java/community/bpmadapter/web/BpmAgentController.java
+      x-l3-legacy-call-site: needs-evidence
+      parameters:
+        - name: agentId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - enabled
+              properties:
+                enabled:
+                  type: boolean
+            examples:
+              sample:
+                value:
+                  enabled: false
+      responses:
+        "200":
+          description: 成功 {agentId,enabled}
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                  msg:
+                    type: string
+                  data:
+                    type: object
+                    nullable: true
+                    properties:
+                      agentId:
+                        type: string
+                      enabled:
+                        type: boolean
+              examples:
+                成功:
+                  value:
+                    code: 0
+                    msg: ""
+                    data:
+                      agentId: 0d2f2a98-6a1e-4b45-9f0e-3b7d6a8c1e2f
+                      enabled: false
+        "401":
+          description: Bearer 缺失/过期/伪造/已吊销
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Unauthorized"
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已失效
+                    data: null
+  /vdms/bpm/design/agents/{agentId}/delete:
+    post:
+      operationId: bpm.design.deleteAgent
+      tags:
+        - bpm-design
+      summary: 删除代理规则（同时清版本范围）
+      x-l3-origin: new
+      x-l3-note: 实现语义以接口定义为准
+      x-l3-read-write: write
+      x-l3-identity: session
+      x-l3-evidence: bpm-adapter-service/src/main/java/community/bpmadapter/web/BpmAgentController.java
+      x-l3-legacy-call-site: needs-evidence
+      parameters:
+        - name: agentId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 成功 {agentId,deleted:true}
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                  msg:
+                    type: string
+                  data:
+                    type: object
+                    nullable: true
+                    properties:
+                      agentId:
+                        type: string
+                      deleted:
+                        type: boolean
+              examples:
+                成功:
+                  value:
+                    code: 0
+                    msg: ""
+                    data:
+                      agentId: 0d2f2a98-6a1e-4b45-9f0e-3b7d6a8c1e2f
+                      deleted: true
+                非本人规则:
+                  value:
+                    code: 1
+                    msg: 代理规则不存在或不属于当前用户：0d2f2a98-6a1e-4b45-9f0e-3b7d6a8c1e2f
+                    data: null
+        "401":
+          description: Bearer 缺失/过期/伪造/已吊销
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Unauthorized"
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已失效
+                    data: null
+  /vdms/bpm/runtime/agents/to-me:
+    get:
+      operationId: bpm.runtime.agentToMe
+      tags:
+        - bpm-runtime
+      summary: 代理给我的任务（当前生效规则委托给我的他人待办）
+      x-l3-origin: new
+      x-l3-note: 实现语义以接口定义为准
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-evidence: bpm-adapter-service/src/main/java/community/bpmadapter/web/BpmRuntimeController.java
+      x-l3-legacy-call-site: needs-evidence
+      parameters:
+        - name: pageNo
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 1
+            minimum: 1
+        - name: pageSize
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 20
+            minimum: 1
+            maximum: 200
+      responses:
+        "200":
+          description: '{code:0,msg:"",data:{dataList,pageNo,pageSize,total,pages}}'
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                  msg:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      dataList:
+                        type: array
+                        items:
+                          $ref: "#/components/schemas/BpmAgentTaskRow"
+                      pageNo:
+                        type: integer
+                      pageSize:
+                        type: integer
+                      total:
+                        type: integer
+                      pages:
+                        type: integer
+              examples:
+                成功:
+                  value:
+                    code: 0
+                    msg: ""
+                    data:
+                      dataList:
+                        - taskId: 4b2b1f0e-3c4d-4e5f-8a9b-0c1d2e3f4a5b
+                          taskName: 巡检计划审批
+                          taskDefKey: UserTask30
+                          assignee: 7f43bb54-436b-43a2-9fae-aa7377378a31
+                          originalUserName: 王才
+                          processInstanceId: 2501f717-6f3e-11e6-908a-a0369f96b1e6
+                          processName: 巡检流程
+                          businessKey: 38b1dc41-4968-46bb-9406-ebb901317422
+                          createTime: "2026-11-19 10:00:00"
+                      pageNo: 1
+                      pageSize: 20
+                      total: 1
+                      pages: 1
+        "401":
+          description: Bearer 缺失/过期/伪造/已吊销
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Unauthorized"
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已失效
+                    data: null
+  /vdms/bpm/runtime/agents/from-me:
+    get:
+      operationId: bpm.runtime.agentFromMe
+      tags:
+        - bpm-runtime
+      summary: 我代理出去的任务（我名下、被生效规则委托给别人的待办）
+      x-l3-origin: new
+      x-l3-note: 实现语义以接口定义为准
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-evidence: bpm-adapter-service/src/main/java/community/bpmadapter/web/BpmRuntimeController.java
+      x-l3-legacy-call-site: needs-evidence
+      parameters:
+        - name: pageNo
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 1
+            minimum: 1
+        - name: pageSize
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 20
+            minimum: 1
+            maximum: 200
+      responses:
+        "200":
+          description: '{code:0,msg:"",data:{dataList,pageNo,pageSize,total,pages}}；行内附 agentNames'
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                  msg:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      dataList:
+                        type: array
+                        items:
+                          $ref: "#/components/schemas/BpmAgentTaskRow"
+                      pageNo:
+                        type: integer
+                      pageSize:
+                        type: integer
+                      total:
+                        type: integer
+                      pages:
+                        type: integer
+              examples:
+                成功:
+                  value:
+                    code: 0
+                    msg: ""
+                    data:
+                      dataList:
+                        - taskId: 4b2b1f0e-3c4d-4e5f-8a9b-0c1d2e3f4a5b
+                          taskName: 巡检计划审批
+                          taskDefKey: UserTask30
+                          assignee: 7f43bb54-436b-43a2-9fae-aa7377378a31
+                          processInstanceId: 2501f717-6f3e-11e6-908a-a0369f96b1e6
+                          processName: 巡检流程
+                          businessKey: 38b1dc41-4968-46bb-9406-ebb901317422
+                          createTime: "2026-11-19 10:00:00"
+                          agentNames:
+                            - 高嵩
+                      pageNo: 1
+                      pageSize: 20
+                      total: 1
+                      pages: 1
+        "401":
+          description: Bearer 缺失/过期/伪造/已吊销
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Unauthorized"
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已失效
+                    data: null
+  /vdms/bpm/runtime/agents/logs:
+    get:
+      operationId: bpm.runtime.agentLogs
+      tags:
+        - bpm-runtime
+      summary: 代理办理记录
+      description: direction=toMe（我代别人办的）/ fromMe（别人代我办的），缺省 toMe
+      x-l3-origin: new
+      x-l3-note: 实现语义以接口定义为准
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-evidence: bpm-adapter-service/src/main/java/community/bpmadapter/web/BpmRuntimeController.java
+      x-l3-legacy-call-site: needs-evidence
+      parameters:
+        - name: direction
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - toMe
+              - fromMe
+            default: toMe
+        - name: pageNo
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 1
+            minimum: 1
+        - name: pageSize
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 20
+            minimum: 1
+            maximum: 200
+      responses:
+        "200":
+          description: '{code:0,msg:"",data:{dataList,pageNo,pageSize,total,pages}}'
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                  msg:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      dataList:
+                        type: array
+                        items:
+                          $ref: "#/components/schemas/BpmAgentLogRow"
+                      pageNo:
+                        type: integer
+                      pageSize:
+                        type: integer
+                      total:
+                        type: integer
+                      pages:
+                        type: integer
+              examples:
+                成功:
+                  value:
+                    code: 0
+                    msg: ""
+                    data:
+                      dataList:
+                        - id: 9a7c6f1e-2d3c-4b5a-8e9f-0a1b2c3d4e5f
+                          taskId: 4b2b1f0e-3c4d-4e5f-8a9b-0c1d2e3f4a5b
+                          taskName: 巡检计划审批
+                          processInstanceId: 2501f717-6f3e-11e6-908a-a0369f96b1e6
+                          processName: 巡检流程
+                          originalUserId: 7f43bb54-436b-43a2-9fae-aa7377378a31
+                          originalUserName: 王才
+                          agentUserId: bde208d4-bf43-439b-8726-496a8026523c
+                          agentUserName: 高嵩
+                          agentType: "1"
+                          agentAllocationTime: "2026-11-19 10:30:00"
+                      pageNo: 1
+                      pageSize: 20
+                      total: 1
+                      pages: 1
+        "401":
+          description: Bearer 缺失/过期/伪造/已吊销
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Unauthorized"
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已失效
+                    data: null
+  /vdms/bpm/runtime/tasks/{taskId}/remind:
+    post:
+      operationId: bpm.runtime.remindTask
+      tags:
+        - bpm-runtime
+      summary: 任务催办（节点配置 l3:overdue 且已超时）
+      description: |-
+        只对设计期配置了 l3:overdue 的节点生效；配置了 users 时只有名单内的人可催办，
+        users 为空表示任何登录人可催办。催办写 ACT_HI_COMMENT（ACTION_=remind），
+        在任务详情的办理记录里可追溯；不发送站外消息
+      x-l3-origin: new
+      x-l3-read-write: write
+      x-l3-identity: session
+      x-l3-evidence: bpm-adapter-service/src/main/java/community/bpmadapter/web/BpmRuntimeController.java
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-note: 补老「任务催办设置」缺口：设计期 l3:overdue（天数+可催办人）+ 运行期超时判定与催办留痕
+      parameters:
+        - name: taskId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                comment:
+                  type: string
+                  maxLength: 200
+            examples:
+              sample:
+                value:
+                  comment: 任务已超时，请尽快办理
+      responses:
+        "200":
+          description: 成功 {taskId,overdueDays,ageMinutes,remindUsers}；未配置/未超时/无权 code=1
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                  msg:
+                    type: string
+                  data:
+                    type: object
+                    nullable: true
+                    properties:
+                      taskId:
+                        type: string
+                      overdueDays:
+                        type: integer
+                      ageMinutes:
+                        type: integer
+                      remindUsers:
+                        type: array
+                        items:
+                          type: string
+              examples:
+                成功:
+                  value:
+                    code: 0
+                    msg: ""
+                    data:
+                      taskId: 19e3bdbe-0e19-4464-aea4-4ff1488deb2e
+                      overdueDays: 2
+                      ageMinutes: 3500
+                      remindUsers:
+                        - 66816a1c-bc0e-40a3-bf5b-d9931f6cd5cc
+                未配置:
+                  value:
+                    code: 1
+                    msg: 该节点未配置任务催办规则
+                    data: null
+                未超时:
+                  value:
+                    code: 1
+                    msg: 任务尚未超时（配置 2 天，已过 3 小时）
+                    data: null
+                无权:
+                  value:
+                    code: 1
+                    msg: 无权催办：仅配置的催办人可操作
+                    data: null
+        "401":
+          description: Bearer 缺失/过期/伪造/已吊销
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Unauthorized"
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已失效
+                    data: null
+  /vdms/bpm/runtime/tasks/by-process:
+    get:
+      operationId: bpm.runtime.tasksByProcess
+      tags:
+        - bpm-runtime
+      summary: 按流程实例取运行时任务（跨服务只读）
+      description: |-
+        巡检、测漏、设施维护各自有业务表存着 Process_ID，需要换到"当前任务 id"才能提交或删除。
+        以前它们直接 join act_ru_task（R6 那批欠账就是这么来的）；本接口把这件事收回到引擎表的属主这里。
+        已结束的实例没有运行时任务，返回空数组（不 404）
+      x-l3-origin: new
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-evidence: bpm-adapter-service/src/main/java/community/bpmadapter/web/BpmRuntimeController.java
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-note: |-
+        返回类型化视图（RuntimeTaskView），不是无类型 Map：跨服务契约一旦退化成 Map，
+        字段改名没有任何编译期报错，只能等线上 500
+      parameters:
+        - name: processInstanceId
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 当前运行时任务（按创建时间升序；实例已结束则为空数组）
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    taskId:
+                      type: string
+                    taskName:
+                      type: string
+                    taskDefKey:
+                      type: string
+                    assignee:
+                      type: string
+                      nullable: true
+              examples:
+                sample:
+                  value:
+                    - taskId: 5f0f0f4e-1111-4d2a-9c11-000000000001
+                      taskName: 现场处理
+                      taskDefKey: UserTask_A
+                      assignee: u-1001
+  /vdms/bpm/runtime/tasks/{taskId}/system-comment:
+    post:
+      operationId: bpm.runtime.systemComment
+      tags:
+        - bpm-runtime
+      summary: 系统留言（后台动作留痕，作者记为 system）
+      description: |-
+        给超时扫描这类"没有登录用户"的后台动作使用。与任务催办端点的区别：
+        后者是"人点催办"，要校验催办人名单与超时配置；系统扫描两者都不适用，语义不同不合并
+      x-l3-origin: new
+      x-l3-read-write: write
+      x-l3-identity: session
+      x-l3-evidence: bpm-adapter-service/src/main/java/community/bpmadapter/web/BpmRuntimeController.java
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-note: |-
+        任务不存在或已办理时返回 success=false，不抛 500——扫描任务每天跑，
+        遇到"刚被办掉"的任务是常态，不该刷错误日志
+      parameters:
+        - name: taskId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: message
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: action
+          in: query
+          required: false
+          schema:
+            type: string
+            default: remind
+      responses:
+        "200":
+          description: 是否写入成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  message:
+                    type: string
+                    nullable: true
+              examples:
+                ok:
+                  value:
+                    success: true
+                    message: null
+                missing:
+                  value:
+                    success: false
+                    message: 任务不存在或已办理：5f0f0f4e-1111-4d2a-9c11-000000000099
